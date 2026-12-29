@@ -1,0 +1,106 @@
+From https://github.com/chrismaltby/gb-studio
+ * [new tag]         v4.1.3     -> v4.1.3
+error: Your local changes to the following files would be overwritten by checkout:
+	buildTools/win32-x64/tools_version
+Please commit your changes or stash them before you switch branches.
+error: The following untracked working tree files would be overwritten by checkout:
+	buildTools/win32-x64/mod2gbt/FMODDOC.TXT
+	buildTools/win32-x64/mod2gbt/Makefile
+	buildTools/win32-x64/mod2gbt/build_linux.sh
+	buildTools/win32-x64/mod2gbt/format_v2.xls
+	buildTools/win32-x64/mod2gbt/format_v3.xlsx
+	buildTools/win32-x64/mod2gbt/mod2gbt
+	buildTools/win32-x64/mod2gbt/mod2gbt.c
+	buildTools/win32-x64/mod2gbt/mod2gbt.cbp
+	buildTools/win32-x64/mod2gbt/mod2gbt.exe
+	buildTools/win32-x64/mod2gbt/mod_instructions.txt
+	buildTools/win32-x64/mod2gbt/template.mod
+Please move or remove them before you switch branches.
+Aborting
+warning: unable to rmdir 'appData/engine/gbvm': Directory not empty
+Note: switching to 'v4.1.3'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 6009ffa Update version
+yarn install v1.22.22
+(node:7036) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[1/4] Resolving packages...
+[2/4] Fetching packages...
+[3/4] Linking dependencies...
+warning " > @hot-loader/react-dom@16.11.0" has incorrect peer dependency "react@^16.0.0".
+warning " > copy-webpack-plugin@9.0.0" has unmet peer dependency "webpack@^5.1.0".
+warning " > raw-loader@4.0.2" has unmet peer dependency "webpack@^4.0.0 || ^5.0.0".
+warning " > react-focus-lock@2.4.1" has incorrect peer dependency "react@^16.8.0".
+warning "react-focus-lock > react-clientside-effect@1.2.2" has incorrect peer dependency "react@^15.3.0 || ^16.0.0".
+warning "react-focus-lock > use-callback-ref@1.2.4" has incorrect peer dependency "react@^16.8.0".
+warning "react-focus-lock > use-sidecar@1.0.3" has incorrect peer dependency "react@^16.8.0".
+warning "react-helmet > react-side-effect@2.1.0" has incorrect peer dependency "react@^16.3.0".
+warning " > react-highlight-words@0.16.0" has incorrect peer dependency "react@^0.14.0 || ^15.0.0 || ^16.0.0-0".
+warning " > react-hot-loader@4.12.18" has incorrect peer dependency "react@^15.0.0 || ^16.0.0".
+warning " > react-hot-loader@4.12.18" has incorrect peer dependency "react-dom@^15.0.0 || ^16.0.0".
+warning " > react-redux@7.2.0" has incorrect peer dependency "react@^16.8.3".
+warning " > react-scroll-into-view-if-needed@2.1.7" has incorrect peer dependency "react@^16.0.0".
+warning " > react-select@3.1.0" has incorrect peer dependency "react@^16.8.0".
+warning " > react-select@3.1.0" has incorrect peer dependency "react-dom@^16.8.0".
+warning "react-select > react-input-autosize@2.2.2" has incorrect peer dependency "react@^0.14.9 || ^15.3.0 || ^16.0.0-rc || ^16.0".
+warning " > react-select-async-paginate@0.3.14" has incorrect peer dependency "react@^16.8.0".
+warning " > react-simple-code-editor@0.11.0" has incorrect peer dependency "react@^16.0.0".
+warning " > react-simple-code-editor@0.11.0" has incorrect peer dependency "react-dom@^16.0.0".
+warning " > react-window@1.8.5" has incorrect peer dependency "react@^15.0.0 || ^16.0.0".
+warning " > react-window@1.8.5" has incorrect peer dependency "react-dom@^15.0.0 || ^16.0.0".
+warning " > react-windowed-select@2.0.3" has incorrect peer dependency "react@^16.8.0".
+warning " > react-windowed-select@2.0.3" has incorrect peer dependency "react-dom@^16.8.0".
+warning " > styled-components@5.2.0" has unmet peer dependency "react-is@>= 16.8.0".
+warning " > eslint-config-airbnb@18.1.0" has incorrect peer dependency "eslint@^5.16.0 || ^6.8.0".
+warning " > eslint-config-airbnb@18.1.0" has incorrect peer dependency "eslint-plugin-react-hooks@^2.5.0 || ^1.7.0".
+warning "eslint-config-airbnb > eslint-config-airbnb-base@14.1.0" has incorrect peer dependency "eslint@^5.16.0 || ^6.8.0".
+warning "eslint-config-react-app > eslint-plugin-flowtype@8.0.3" has unmet peer dependency "@babel/plugin-syntax-flow@^7.14.5".
+warning "eslint-config-react-app > eslint-plugin-flowtype@8.0.3" has unmet peer dependency "@babel/plugin-transform-react-jsx@^7.14.9".
+warning " > eslint-plugin-import@2.20.2" has incorrect peer dependency "eslint@2.x - 6.x".
+warning " > eslint-plugin-jsx-a11y@6.2.3" has incorrect peer dependency "eslint@^3 || ^4 || ^5 || ^6".
+warning " > eslint-plugin-react@7.20.0" has incorrect peer dependency "eslint@^3 || ^4 || ^5 || ^6 || ^7".
+warning " > file-loader@6.2.0" has unmet peer dependency "webpack@^4.0.0 || ^5.0.0".
+warning " > fork-ts-checker-webpack-plugin@7.3.0" has unmet peer dependency "webpack@^5.11.0".
+warning " > git-revision-webpack-plugin@5.0.0" has unmet peer dependency "webpack@^5.0.0".
+warning " > node-loader@2.0.0" has unmet peer dependency "webpack@^5.0.0".
+warning " > style-loader@3.3.4" has unmet peer dependency "webpack@^5.0.0".
+warning " > ts-loader@9.2.2" has unmet peer dependency "webpack@^5.0.0".
+warning " > ts-node@10.9.2" has unmet peer dependency "@types/node@*".
+warning " > webpack-cli@4.7.0" has unmet peer dependency "webpack@4.x.x || 5.x.x".
+warning "webpack-cli > @webpack-cli/configtest@1.0.3" has unmet peer dependency "webpack@4.x.x || 5.x.x".
+warning " > worker-loader@3.0.8" has unmet peer dependency "webpack@^4.0.0 || ^5.0.0".
+[4/4] Building fresh packages...
+Done in 161.36s.
+yarn run v1.22.22
+(node:14116) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+$ webpack --config webpack.cli.config.js
+asset [1m[32mgb-studio-cli.js[39m[22m 2.63 MiB [1m[32m[emitted][39m[22m (name: index)
+asset [1m[32mbuildWorker.js[39m[22m 2.45 MiB [1m[32m[emitted][39m[22m (name: buildWorker)
+runtime modules 1.55 KiB 8 modules
+modules by path [1m./node_modules/[39m[22m 1.82 MiB 566 modules
+modules by path [1m./src/[39m[22m 1.04 MiB
+  modules by path [1m./src/lib/[39m[22m 689 KiB 67 modules
+  modules by path [1m./src/shared/[39m[22m 266 KiB 45 modules
+  [1m./src/bin/gb-studio-cli.ts[39m[22m 6.81 KiB [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
+  [1m./src/consts.ts[39m[22m 10.9 KiB [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
+  [1m./src/lang/en.json[39m[22m 89.9 KiB [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
++ 15 modules
+webpack 5.94.0 compiled [1m[32msuccessfully[39m[22m in 28331 ms
+Done in 34.01s.
+ALIGN_DONE 

@@ -1,0 +1,15 @@
+asset [1m[32mgb-studio-cli.js[39m[22m 4.79 MiB [1m[32m[emitted][39m[22m (name: index)
+asset [1m[32mbuildWorker.js[39m[22m 4.72 MiB [1m[32m[emitted][39m[22m (name: buildWorker)
+asset [1m[32mnode_modules_quickjs-emscripten-core_dist_module-asyncify-2EFITU5U_mjs.js[39m[22m 6.18 KiB [1m[32m[emitted][39m[22m
+asset [1m[32mnode_modules_quickjs-emscripten-core_dist_module-ES6BEMUI_mjs.js[39m[22m 2.22 KiB [1m[32m[emitted][39m[22m
+orphan modules 292 KiB [1m[33m[orphan][39m[22m 142 modules
+runtime modules 8.42 KiB 19 modules
+modules by path [1m./node_modules/[39m[22m 2.67 MiB 611 modules
+modules by path [1m./src/[39m[22m 1.37 MiB
+  modules by path [1m./src/lib/[39m[22m 884 KiB 97 modules
+  modules by path [1m./src/shared/[39m[22m 361 KiB 68 modules
+  [1m./src/apps/gb-studio-cli/gb-studio-cli.ts[39m[22m 5.33 KiB [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
+  [1m./src/lang/en.json[39m[22m 138 KiB [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
+  [1m./src/consts.ts[39m[22m 11.9 KiB [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
++ 28 modules
+webpack 5.108.4 compiled [1m[32msuccessfully[39m[22m in 51362 ms

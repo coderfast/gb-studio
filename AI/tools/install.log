@@ -1,0 +1,21 @@
+➤ YN0000: · Yarn 4.17.1
+➤ YN0000: ┌ Resolution step
+➤ YN0000: └ Completed in 0s 329ms
+➤ YN0000: ┌ Post-resolution validation
+➤ YN0060: │ @electron/fuses is listed by your project with version 2.1.3 (p9be3d4), which doesn't satisfy what @electron-forge/plugin-fuses requests (^1.0.0).
+➤ YN0060: │ eslint is listed by your project with version 10.8.1 (pc546f2), which doesn't satisfy what eslint-plugin-import and other dependencies request (but they have non-overlapping ranges!).
+➤ YN0060: │ storybook is listed by your project with version 10.5.8 (pdd0496), which doesn't satisfy what @storybook/addon-docs and other dependencies request (^10.5.10).
+➤ YN0086: │ Some peer dependencies are incorrectly met by your project; run yarn explain peer-requirements <hash> for details, where <hash> is the six-letter p-prefixed code.
+➤ YN0086: │ Some peer dependencies are incorrectly met by dependencies; run yarn explain peer-requirements for details.
+➤ YN0000: └ Completed
+➤ YN0000: ┌ Fetch step
+➤ YN0066: │ typescript@patch:@typescript/typescript6@npm%3A6.0.2#optional!builtin<compat/typescript>::version=6.0.2&hash=5786d5: ENOENT: no such file or directory, lstat '/node_modules/typescript/lib/_tsc.js'
+➤ YN0013: │ 1667 packages were added to the project (+ 518.72 MiB).
+➤ YN0000: └ Completed in 1m 32s
+➤ YN0000: ┌ Link step
+➤ YN0004: │ core-js-pure@npm:3.49.0 lists build scripts, but all build scripts have been disabled.
+➤ YN0004: │ electron-winstaller@npm:5.4.4 lists build scripts, but all build scripts have been disabled.
+➤ YN0004: │ esbuild@npm:0.28.1 lists build scripts, but all build scripts have been disabled.
+➤ YN0004: │ unrs-resolver@npm:1.12.2 lists build scripts, but all build scripts have been disabled.
+➤ YN0000: └ Completed in 17s 559ms
+➤ YN0000: · Done with warnings in 1m 50s

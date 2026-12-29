@@ -1,0 +1,5 @@
+Clona en esta carpeta los siguientes repositorios
+https://github.com/coderfast/pandocs.git
+https://github.com/coderfast/gbdk-2020.git
+https://github.com/coderfast/mgba.git
+https://github.com/coderfast/rgbds.git

@@ -90,19 +90,19 @@ export const encodeResource = <T extends Record<string, unknown>>(
 export const buildResourceExportBuffer = (
   projectResources: CompressedProjectResources,
 ): WriteFile[] => {
-  const variablesResFilename = Path.join(
+  const variablesResFilename = Path.posix.join(
     projectResourcesFolder,
     `variables.gbsres`,
   );
-  const settingsResFilename = Path.join(
+  const settingsResFilename = Path.posix.join(
     projectResourcesFolder,
     `settings.gbsres`,
   );
-  const userSettingsResFilename = Path.join(
+  const userSettingsResFilename = Path.posix.join(
     projectResourcesFolder,
     `user_settings.gbsres`,
   );
-  const engineFieldValuesResFilename = Path.join(
+  const engineFieldValuesResFilename = Path.posix.join(
     projectResourcesFolder,
     `engine_field_values.gbsres`,
   );
@@ -118,7 +118,7 @@ export const buildResourceExportBuffer = (
     }
     const basename = Path.basename(path);
     const dirname = Path.dirname(path);
-    const newPath = Path.join(
+    const newPath = Path.posix.join(
       dirname,
       basename.replace(
         /([0-9]*)(\.[^.]+|)$/,

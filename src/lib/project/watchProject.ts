@@ -31,18 +31,23 @@ const watchProject = (
   },
 ) => {
   const projectRoot = Path.dirname(projectPath);
-  const spritesRoot = `${projectRoot}/assets/sprites`;
-  const backgroundsRoot = `${projectRoot}/assets/backgrounds`;
-  const musicRoot = `${projectRoot}/assets/music`;
-  const soundsRoot = `${projectRoot}/assets/sounds`;
-  const fontsRoot = `${projectRoot}/assets/fonts`;
-  const avatarsRoot = `${projectRoot}/assets/avatars`;
-  const emotesRoot = `${projectRoot}/assets/emotes`;
-  const tilesetsRoot = `${projectRoot}/assets/tilesets`;
-  const uiRoot = `${projectRoot}/assets/ui`;
-  const sgbRoot = `${projectRoot}/assets/sgb`;
-  const pluginsRoot = `${projectRoot}/plugins`;
-  const engineSchema = `${projectRoot}/assets/engine/engine.json`;
+  const spritesRoot = Path.join(projectRoot, "assets", "sprites");
+  const backgroundsRoot = Path.join(projectRoot, "assets", "backgrounds");
+  const musicRoot = Path.join(projectRoot, "assets", "music");
+  const soundsRoot = Path.join(projectRoot, "assets", "sounds");
+  const fontsRoot = Path.join(projectRoot, "assets", "fonts");
+  const avatarsRoot = Path.join(projectRoot, "assets", "avatars");
+  const emotesRoot = Path.join(projectRoot, "assets", "emotes");
+  const tilesetsRoot = Path.join(projectRoot, "assets", "tilesets");
+  const uiRoot = Path.join(projectRoot, "assets", "ui");
+  const sgbRoot = Path.join(projectRoot, "assets", "sgb");
+  const pluginsRoot = Path.join(projectRoot, "plugins");
+  const engineSchema = Path.join(
+    projectRoot,
+    "assets",
+    "engine",
+    "engine.json",
+  );
   const webTemplateManifest = "gbstudio.web-template.json";
 
   const awaitWriteFinish = {
@@ -267,7 +272,7 @@ const watchProject = (
     .on("change", callbacks.onChangedEventPlugin)
     .on("unlink", callbacks.onChangedEventPlugin);
 
-  const webTemplatesWatcher = watch(`${projectRoot}/assets/web`, {
+  const webTemplatesWatcher = watch(Path.join(projectRoot, "assets", "web"), {
     ignoreInitial: true,
     persistent: true,
     awaitWriteFinish,

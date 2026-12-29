@@ -39,6 +39,11 @@ const mockedPathToPosix = pathToPosix as jest.MockedFunction<
 const mockedL10n = l10n as jest.MockedFunction<typeof l10n>;
 const mockedGlob = glob as jest.MockedFunction<typeof glob>;
 
+// Normaliza rutas nativas (Windows) a posix para compararlas con las
+// expectativas de este fichero, escritas siempre en "/". No usar el
+// pathToPosix mockeado de arriba: su implementación varía por test.
+const toPosixPath = (p: string) => p.replace(/\\/g, "/");
+
 describe("selectAlternateEngine", () => {
   const enginePluginPath = "/project/plugins/my-plugin/engine";
   const releaseVersion = "3.0.0";
@@ -117,7 +122,7 @@ describe("selectAlternateEngine", () => {
       posixRelativePluginPaths,
     );
 
-    expect(result).toEqual({
+    expect({ ...result, usedPath: toPosixPath(result.usedPath) }).toEqual({
       usedPath: "/project/plugins/my-plugin/engineAlt/alt-engine-v3",
       altRuleMatched: "alt-engine-v3",
     });
@@ -172,7 +177,7 @@ describe("selectAlternateEngine", () => {
       posixRelativePluginPaths,
     );
 
-    expect(result).toEqual({
+    expect({ ...result, usedPath: toPosixPath(result.usedPath) }).toEqual({
       usedPath: "/project/plugins/my-plugin/engineAlt/alt-engine",
       altRuleMatched: "alt-engine",
     });
@@ -228,7 +233,7 @@ describe("selectAlternateEngine", () => {
       posixRelativePluginPaths,
     );
 
-    expect(result).toEqual({
+    expect({ ...result, usedPath: toPosixPath(result.usedPath) }).toEqual({
       usedPath: "/project/plugins/my-plugin/engineAlt/alt-engine-combo",
       altRuleMatched: "alt-engine-combo",
     });
@@ -288,7 +293,7 @@ describe("selectAlternateEngine", () => {
       posixRelativePluginPaths,
     );
 
-    expect(result).toEqual({
+    expect({ ...result, usedPath: toPosixPath(result.usedPath) }).toEqual({
       usedPath: "/project/plugins/my-plugin/engineAlt/alt-engine-all",
       altRuleMatched: "alt-engine-all",
     });
@@ -349,7 +354,7 @@ describe("selectAlternateEngine", () => {
       posixRelativePluginPaths,
     );
 
-    expect(result).toEqual({
+    expect({ ...result, usedPath: toPosixPath(result.usedPath) }).toEqual({
       usedPath: "/project/plugins/my-plugin/engineAlt/first-match",
       altRuleMatched: "first-match",
     });
@@ -404,7 +409,7 @@ describe("selectAlternateEngine", () => {
       ["nested/plugin-a"],
     );
 
-    expect(result).toEqual({
+    expect({ ...result, usedPath: toPosixPath(result.usedPath) }).toEqual({
       usedPath: "/project/plugins/my-plugin/engineAlt/alt-engine-normalized",
       altRuleMatched: "alt-engine-normalized",
     });
@@ -435,24 +440,32 @@ describe("applyPatchToFile", () => {
     const result = await applyPatchToFile(patchInfo, outputRoot);
 
     expect(result).toEqual({ success: true });
-    expect(mockedIsFilePathWithinFolder).toHaveBeenCalledWith(
-      "/output/src/core.c",
-      outputRoot,
-    );
-    expect(mockedFs.readFile).toHaveBeenCalledWith(
-      "/output/src/core.c",
-      "utf8",
-    );
-    expect(mockedFs.readFile).toHaveBeenCalledWith(patchInfo.abs, "utf8");
+    expect(
+      mockedIsFilePathWithinFolder.mock.calls.map(([p, root]) => [
+        toPosixPath(p),
+        root,
+      ]),
+    ).toEqual([["/output/src/core.c", outputRoot]]);
+    expect(
+      mockedFs.readFile.mock.calls.map(([p, enc]) => [
+        toPosixPath(p as string),
+        enc,
+      ]),
+    ).toEqual([
+      ["/output/src/core.c", "utf8"],
+      ["/project/plugins/my-plugin/engine/src/core.c.patch", "utf8"],
+    ]);
     expect(mockedApplyPatch).toHaveBeenCalledWith(
       originalContent,
       "patch content",
     );
-    expect(mockedFs.writeFile).toHaveBeenCalledWith(
-      "/output/src/core.c",
-      patchedContent,
-      "utf8",
-    );
+    expect(
+      mockedFs.writeFile.mock.calls.map(([p, data, enc]) => [
+        toPosixPath(p as string),
+        data,
+        enc,
+      ]),
+    ).toEqual([["/output/src/core.c", patchedContent, "utf8"]]);
   });
 
   test("It should return error when file path is outside output root", async () => {
@@ -608,8 +621,11 @@ describe("applyPatches", () => {
     );
     expect(mockedL10n).toHaveBeenCalledWith(
       "WARNING_PLUGIN_MODIFIED_OUTSIDE_ENGINE_ROOT",
-      { filename: "plugins/plugin1/engine/file1.c.patch" },
+      expect.objectContaining({}),
     );
+    expect(
+      toPosixPath(String(mockedL10n.mock.calls.at(-1)?.[1]?.filename ?? "")),
+    ).toBe("plugins/plugin1/engine/file1.c.patch");
   });
 
   test("It should call warnings when patch has conflicts", async () => {
@@ -634,9 +650,13 @@ describe("applyPatches", () => {
     );
 
     expect(warnings).toHaveBeenCalledWith("Warning: conflicting patch");
-    expect(mockedL10n).toHaveBeenCalledWith("WARNING_FAILED_TO_APPLY_PATCH", {
-      filename: "plugins/plugin1/engine/file1.c.patch",
-    });
+    expect(mockedL10n).toHaveBeenCalledWith(
+      "WARNING_FAILED_TO_APPLY_PATCH",
+      expect.objectContaining({}),
+    );
+    expect(
+      toPosixPath(String(mockedL10n.mock.calls.at(-1)?.[1]?.filename ?? "")),
+    ).toBe("plugins/plugin1/engine/file1.c.patch");
   });
 
   test("It should warn with collision message when conflicting file was written by another plugin", async () => {
@@ -800,9 +820,13 @@ describe("applyPatches", () => {
     expect(warnings).toHaveBeenCalledWith(
       "Warning: failed to apply patch (Read failed)",
     );
-    expect(mockedL10n).toHaveBeenCalledWith("WARNING_FAILED_TO_APPLY_PATCH", {
-      filename: "plugins/plugin1/engine/file1.c.patch",
-    });
+    expect(mockedL10n).toHaveBeenCalledWith(
+      "WARNING_FAILED_TO_APPLY_PATCH",
+      expect.objectContaining({}),
+    );
+    expect(
+      toPosixPath(String(mockedL10n.mock.calls.at(-1)?.[1]?.filename ?? "")),
+    ).toBe("plugins/plugin1/engine/file1.c.patch");
   });
 
   test("It should handle unknown error message gracefully", async () => {
@@ -939,7 +963,9 @@ describe("collectPatchFiles", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedPathToPosix.mockImplementation((path) => path);
+    // Normalizador real: en Windows Path.relative devuelve "\", y la
+    // comparación con unusedFiles (posix) necesita "/" para excluir.
+    mockedPathToPosix.mockImplementation((path) => path.replace(/\\/g, "/"));
   });
 
   test("It should collect patch files from directory", async () => {
@@ -955,11 +981,11 @@ describe("collectPatchFiles", () => {
       absolute: true,
     });
     expect(patches).toHaveLength(2);
-    expect(patches[0]).toEqual({
+    expect({ ...patches[0], rel: toPosixPath(patches[0].rel) }).toEqual({
       abs: "/project/plugins/my-plugin/engine/src/core.c.patch",
       rel: "src/core.c.patch",
     });
-    expect(patches[1]).toEqual({
+    expect({ ...patches[1], rel: toPosixPath(patches[1].rel) }).toEqual({
       abs: "/project/plugins/my-plugin/engine/src/utils.c.patch",
       rel: "src/utils.c.patch",
     });
@@ -975,7 +1001,7 @@ describe("collectPatchFiles", () => {
     const patches = await collectPatchFiles(usedEnginePluginPath, unusedFiles);
 
     expect(patches).toHaveLength(1);
-    expect(patches[0]?.rel).toBe("src/used.c.patch");
+    expect(toPosixPath(patches[0]?.rel ?? "")).toBe("src/used.c.patch");
   });
 
   test("It should return empty array when no patches found", async () => {
@@ -995,11 +1021,11 @@ describe("collectPatchFiles", () => {
     const patches = await collectPatchFiles(usedEnginePluginPath, []);
 
     expect(patches).toHaveLength(2);
-    expect(patches[0]).toEqual({
+    expect({ ...patches[0], rel: toPosixPath(patches[0].rel) }).toEqual({
       abs: "/project/plugins/my-plugin/engine/src/deep/nested/file.h.patch",
       rel: "src/deep/nested/file.h.patch",
     });
-    expect(patches[1]).toEqual({
+    expect({ ...patches[1], rel: toPosixPath(patches[1].rel) }).toEqual({
       abs: "/project/plugins/my-plugin/engine/src/subdir/nested.c.patch",
       rel: "src/subdir/nested.c.patch",
     });
@@ -1048,9 +1074,9 @@ describe("collectPatchFiles", () => {
     const patches = await collectPatchFiles(usedEnginePluginPath, []);
 
     expect(patches).toHaveLength(3);
-    expect(patches[0]?.rel).toBe("src/a.c.patch");
-    expect(patches[1]?.rel).toBe("src/m.c.patch");
-    expect(patches[2]?.rel).toBe("src/z.c.patch");
+    expect(toPosixPath(patches[0]?.rel ?? "")).toBe("src/a.c.patch");
+    expect(toPosixPath(patches[1]?.rel ?? "")).toBe("src/m.c.patch");
+    expect(toPosixPath(patches[2]?.rel ?? "")).toBe("src/z.c.patch");
   });
 
   test("It should only exclude patches that exactly match unused files", async () => {
@@ -1064,7 +1090,7 @@ describe("collectPatchFiles", () => {
     ]);
 
     expect(patches).toHaveLength(1);
-    expect(patches[0]?.rel).toBe("src/unused_extra.c.patch");
+    expect(toPosixPath(patches[0]?.rel ?? "")).toBe("src/unused_extra.c.patch");
   });
 });
 
@@ -1106,11 +1132,10 @@ describe("applyPatchToFile (integration)", () => {
     const result = await applyPatchToFile(patchInfo, "/output");
 
     expect(result).toEqual({ success: true });
-    expect(mockedFs.writeFile).toHaveBeenCalledWith(
-      "/output/src/core.c",
-      expectedPatched,
-      "utf8",
-    );
+    const [writePath, writeData, writeEnc] = mockedFs.writeFile.mock.calls[0];
+    expect(toPosixPath(writePath)).toBe("/output/src/core.c");
+    expect(writeData).toBe(expectedPatched);
+    expect(writeEnc).toBe("utf8");
   });
 
   test("It should correctly apply a patch that adds a line", async () => {
@@ -1133,11 +1158,10 @@ describe("applyPatchToFile (integration)", () => {
     const result = await applyPatchToFile(patchInfo, "/output");
 
     expect(result).toEqual({ success: true });
-    expect(mockedFs.writeFile).toHaveBeenCalledWith(
-      "/output/src/core.c",
-      expectedPatched,
-      "utf8",
-    );
+    const [writePath, writeData, writeEnc] = mockedFs.writeFile.mock.calls[0];
+    expect(toPosixPath(writePath)).toBe("/output/src/core.c");
+    expect(writeData).toBe(expectedPatched);
+    expect(writeEnc).toBe("utf8");
   });
 
   test("It should correctly apply a patch that removes a line", async () => {
@@ -1160,11 +1184,10 @@ describe("applyPatchToFile (integration)", () => {
     const result = await applyPatchToFile(patchInfo, "/output");
 
     expect(result).toEqual({ success: true });
-    expect(mockedFs.writeFile).toHaveBeenCalledWith(
-      "/output/src/core.c",
-      expectedPatched,
-      "utf8",
-    );
+    const [writePath, writeData, writeEnc] = mockedFs.writeFile.mock.calls[0];
+    expect(toPosixPath(writePath)).toBe("/output/src/core.c");
+    expect(writeData).toBe(expectedPatched);
+    expect(writeEnc).toBe("utf8");
   });
 
   test("It should return a conflict error when the patch does not match the file content", async () => {
@@ -1222,11 +1245,10 @@ describe("applyPatchToFile (integration)", () => {
     const result = await applyPatchToFile(patchInfo, "/output");
 
     expect(result).toEqual({ success: true });
-    expect(mockedFs.writeFile).toHaveBeenCalledWith(
-      "/output/src/core.c",
-      expectedPatched,
-      "utf8",
-    );
+    const [writePath, writeData, writeEnc] = mockedFs.writeFile.mock.calls[0];
+    expect(toPosixPath(writePath)).toBe("/output/src/core.c");
+    expect(writeData).toBe(expectedPatched);
+    expect(writeEnc).toBe("utf8");
   });
 });
 

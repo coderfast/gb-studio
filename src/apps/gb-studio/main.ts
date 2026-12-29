@@ -25,6 +25,7 @@ import menu, {
   refreshShowConnectionsMenuItems,
   setMenuItemChecked,
 } from "./menu";
+import { isMcpLinkRunning, startMcpLink, stopMcpLink } from "lib/mcp/mcpLink";
 import { checkForUpdate } from "lib/helpers/updateChecker";
 import switchLanguageDialog from "lib/electron/dialog/switchLanguageDialog";
 import installExtension, {
@@ -914,6 +915,10 @@ app.on("window-all-closed", () => {
       app.quit();
     }
   }
+});
+
+app.on("will-quit", () => {
+  void stopMcpLink();
 });
 
 app.on("activate", () => {
@@ -2573,6 +2578,36 @@ menu.on("updateEmulatorMuted", async (value) => {
   }
 });
 
+menu.on("mcpServerOn", async () => {
+  if (isMcpLinkRunning()) {
+    return;
+  }
+  try {
+    await startMcpLink({
+      onExit: () => {
+        setMenuItemChecked("mcpServerOn", false);
+        setMenuItemChecked("mcpServerOff", true);
+      },
+    });
+    setMenuItemChecked("mcpServerOn", true);
+    setMenuItemChecked("mcpServerOff", false);
+  } catch (error) {
+    dialog.showErrorBox(
+      "AI-MCP",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+});
+
+menu.on("mcpServerOff", async () => {
+  if (!isMcpLinkRunning()) {
+    return;
+  }
+  await stopMcpLink();
+  setMenuItemChecked("mcpServerOn", false);
+  setMenuItemChecked("mcpServerOff", true);
+});
+
 nativeTheme?.on("updated", () => {
   refreshTheme();
 });
@@ -2628,6 +2663,7 @@ const refreshMenu = () => {
     midiInputAvailable: !!projectWindow,
     midiInputVisible:
       !!projectWindow && projectWindowNavigationSection === "music",
+    mcpServerRunning: isMcpLinkRunning(),
   });
 };
 

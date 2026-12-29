@@ -321,6 +321,7 @@ export default [
   {
     files: [
       "src/renderer/lib/api/setup.ts",
+      "src/renderer/lib/gameApi/setup.ts",
       "src/apps/gb-studio/**/preload.ts",
     ],
     rules: {

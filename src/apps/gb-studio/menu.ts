@@ -60,6 +60,8 @@ const listeners: Record<MenuListenerKey, MenuListenerFn[]> = {
   openMusic: [],
   toggleMidiInput: [],
   selectMidiInput: [],
+  mcpServerOn: [],
+  mcpServerOff: [],
 };
 
 const notifyListeners = (event: MenuListenerKey, value?: unknown) => {
@@ -95,6 +97,7 @@ interface BuildMenuProps {
   midiInputState?: MusicMidiState;
   midiInputAvailable?: boolean;
   midiInputVisible?: boolean;
+  mcpServerRunning?: boolean;
 }
 
 const buildMidiInputSubmenu = (
@@ -141,6 +144,7 @@ const buildMenu = async ({
   midiInputState = defaultMusicMidiState,
   midiInputAvailable = false,
   midiInputVisible = false,
+  mcpServerRunning = false,
 }: BuildMenuProps) => {
   const settings = await settingsGetAll();
   const pluginThemes = themeManager.getPluginThemes();
@@ -347,6 +351,29 @@ const buildMenu = async ({
           label: l10n("MENU_PROJECT_PLUGINS"),
           click: () => {
             notifyListeners("projectPlugins");
+          },
+        },
+      ],
+    },
+    {
+      label: "AI-MCP",
+      submenu: [
+        {
+          id: "mcpServerOn",
+          label: "mcp-server on",
+          type: "checkbox",
+          checked: mcpServerRunning,
+          click: () => {
+            notifyListeners("mcpServerOn");
+          },
+        },
+        {
+          id: "mcpServerOff",
+          label: "mcp-server off",
+          type: "checkbox",
+          checked: !mcpServerRunning,
+          click: () => {
+            notifyListeners("mcpServerOff");
           },
         },
       ],

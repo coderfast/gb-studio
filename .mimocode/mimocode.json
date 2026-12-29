@@ -1,0 +1,11 @@
+{
+  "$schema": "https://mimo.xiaomi.com/mimocode/config.json",
+  "mcp": {
+    "gbs": {
+      "type": "remote",
+      "url": "http://127.0.0.1:9334/mcp",
+      "oauth": false,
+      "timeout": 300000
+    }
+  }
+}

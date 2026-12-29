@@ -1,0 +1,13 @@
+{
+  "name": "gbs-mcp",
+  "version": "0.1.0",
+  "description": "MCP server para proyectos GB Studio: validacion de proyecto, inspeccion de assets y playtest headless con el emulador JS embebido de GB Studio",
+  "type": "module",
+  "private": true,
+  "bin": { "gbs-mcp": "./src/server.mjs" },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node src/selftest.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

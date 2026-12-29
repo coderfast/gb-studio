@@ -33,6 +33,8 @@ export type MenuListenerKey =
   | "projectPlugins"
   | "openMusic"
   | "toggleMidiInput"
-  | "selectMidiInput";
+  | "selectMidiInput"
+  | "mcpServerOn"
+  | "mcpServerOff";
 
 export type MenuZoomType = "in" | "out" | "reset";
