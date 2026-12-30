@@ -16,6 +16,9 @@
 >
 > **Rutas siempre relativas** a la raíz del repo; prohibido escribir rutas absolutas de
 > máquina (ej. `G:\...`) en documentación, código ni tests.
+>
+> Usa la carpeta `.\DEV_TEMP` para desarrollos temporales de scripts de pruebas o cualquier cosa temporal, es tu carpeta temporal, usa solo esta.
+> Usa `.\PLANS` para escribir los planes que escribas usa archivos markdown y pon su nombre en mayusculas y la extensión en minúsculas.
 
 ## 1. Identidad y objetivo
 
