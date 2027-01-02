@@ -1,105 +1,122 @@
-# AGENTS_PROJECT.md — Instrucciones específicas del proyecto: compilar GB Studio
+# AGENTS_PROJECT.md — Project-specific instructions: compiling GB Studio
 
-> **Alcance de ESTE archivo: compilar GB Studio** (fuente de la app en la raíz del repo).
+> **Scope of THIS file: compiling GB Studio** (app source at the repo root).
 >
-> **Existen DOS `AGENTS_PROJECT.md` y deben leerse LOS DOS siempre que se trabaje en este
-> proyecto:**
+> **There are TWO `AGENTS_PROJECT.md` files and BOTH must always be read whenever work is
+> done on this project:**
 >
-> | Archivo | Alcance |
+> | File | Scope |
 > |---|---|
-> | `AGENTS_PROJECT.md` (raíz, este) | **Compilar GB Studio**: toolchain, comandos de build/empaquetado, tests y calidad de la app |
-> | `AI/AGENTS_PROJECT.md` | **Desarrollar el MCP «AI-MCP»** con el 100 % de funcionalidad de GB Studio controlable desde una IA (p. ej. MiMo-V2.6-Flash), integrado **dentro** de GB Studio en una opción de menú **AI-MCP** con `mcp-server on` / `mcp-server off` |
+> | `AGENTS_PROJECT.md` (root, this file) | **Compiling GB Studio**: toolchain, build/packaging commands, tests and quality of the app |
+> | `AI/AGENTS_PROJECT.md` | **Developing the «AI-MCP» MCP** with 100% of GB Studio's functionality controllable from an AI (e.g. MiMo-V2.6-Flash), integrated **inside** GB Studio as an **AI-MCP** menu option with `mcp-server on` / `mcp-server off` |
 >
-> Cada archivo gobierna su alcance; si una tarea toca ambos, se aplican ambos. Se leen
-> después de `AGENTS.md` y de los `AGENTS_<TECHNOLOGY>.md` aplicables; en conflicto gana
-> lo más específico para el alcance en cuestión.
+> Each file governs its own scope; if a task touches both, both apply. They are read
+> after `AGENTS.md` and the applicable `AGENTS_<TECHNOLOGY>.md` files; on conflict, the
+> most specific file for the scope in question wins.
 >
-> **Rutas siempre relativas** a la raíz del repo; prohibido escribir rutas absolutas de
-> máquina (ej. `G:\...`) en documentación, código ni tests.
+> **Paths are always relative** to the repo root; writing absolute machine paths (e.g.
+> `G:\...`) in documentation, code or tests is forbidden.
 >
-> Usa la carpeta `.\DEV_TEMP` para desarrollos temporales de scripts de pruebas o cualquier cosa temporal, es tu carpeta temporal, usa solo esta.
-> Usa `.\PLANS` para escribir los planes que escribas usa archivos markdown y pon su nombre en mayusculas y la extensión en minúsculas.
+> Use the `.\DEV_TEMP` folder for temporary developments of test scripts or anything
+> temporary — it is your temporary folder, use only this one.
+> Use `.\PLANS` to write the plans you write: use markdown files and put their name in
+> uppercase and the extension in lowercase.
 
-## 1. Identidad y objetivo
+## 1. Identity and purpose
 
-Este repositorio es el **código fuente de GB Studio** («Visual retro game maker»,
-`package.json` → `gb-studio` v**4.3.3**, app Electron). El alcance de este archivo es
-**compilar, ejecutar en desarrollo, empaquetar y testear** la app en Windows, Linux y
-macOS. El desarrollo del MCP integrado (menú **AI-MCP**) toca este mismo código pero se
-documenta en `AI/AGENTS_PROJECT.md` — leerlo antes de tocar esa funcionalidad.
+This repository is the **GB Studio source code** («Visual retro game maker»,
+`package.json` → `gb-studio` v**4.3.3**, Electron app). The scope of this file is
+**compiling, running in development, packaging and testing** the app on Windows, Linux
+and macOS. Development of the integrated MCP (the **AI-MCP** menu) touches this same
+code but is documented in `AI/AGENTS_PROJECT.md` — read it before touching that
+functionality.
 
-## 2. Toolchain (verificada en `package.json`)
+## 2. Toolchain (verified in `package.json`)
 
-| Componente | Detalle |
+| Component | Detail |
 |---|---|
 | Node.js | `>=24.16.0 <25` (`engines`) |
-| Gestor de paquetes | **Yarn** (`.yarnrc.yml`, `yarn.lock`) — no npm/pnpm |
-| App | Electron + Electron Forge (`forge.config.js`, makers por plataforma) |
+| Package manager | **Yarn** (`.yarnrc.yml`, `yarn.lock`) — not npm/pnpm |
+| App | Electron + Electron Forge (`forge.config.js`, per-platform makers) |
 | UI | React + TypeScript + Redux, webpack (`webpack.main.config.js`, `webpack.renderer.config.js`) |
 | Tests | Jest (`jest.config.js`) |
-| Calidad | ESLint (`eslint.config.mjs`) + Prettier (`.prettierrc.json`) |
+| Quality | ESLint (`eslint.config.mjs`) + Prettier (`.prettierrc.json`) |
 
-## 3. Comandos de compilación
+## 3. Build commands
 
 ```bash
-yarn install          # dependencias (yarn fetch-deps: submódulos + dependencias externas)
-yarn start            # desarrollo: electron-forge start
+yarn install          # dependencies (yarn fetch-deps: submodules + external dependencies)
+yarn start            # development: electron-forge start
 yarn tsc              # typecheck
-yarn lint             # eslint sobre src y test
-yarn prettier         # formato
+yarn lint             # eslint over src and test
+yarn prettier         # format
 yarn test             # jest --maxWorkers=2
-yarn package          # empaquetar (NODE_ENV=production)
-yarn make:win         # instalador win32-x64
-yarn make:win32       # instalador win32-ia32
+yarn package          # package (NODE_ENV=production)
+yarn make:win         # win32-x64 installer
+yarn make:win32       # win32-ia32 installer
 yarn make:mac         # darwin arm64 (make:mac-intel = x64)
 yarn make:linux       # linux x64 (make:linux-arm64 = arm64)
-yarn make             # make para la plataforma actual
-yarn make:cli         # CLI headless (webpack gb-studio-cli)
-yarn start:cli        # compila y ejecuta el CLI
+yarn make             # make for the current platform
+yarn make:cli         # headless CLI (webpack gb-studio-cli)
+yarn start:cli        # builds and runs the CLI
 ```
 
-## 4. Estructura relevante
+## 4. Relevant structure
 
 ```
 <repo>/
-├── AGENTS.md / AGENTS_PROJECT.md      # genérico + este archivo (compilar GB Studio)
-├── package.json                        # scripts de build (§3)
-├── forge.config.js                     # Electron Forge (makers por plataforma)
-├── buildTools/                         # toolchain por plataforma (win32-x64, win32-ia32,
-│                                       # linux-x64/arm64, darwin-x64/arm64) que la app usa
-│                                       # para compilar ROMs
+├── AGENTS.md / AGENTS_PROJECT.md      # generic + this file (compiling GB Studio)
+├── package.json                        # build scripts (§3)
+├── forge.config.js                     # Electron Forge (per-platform makers)
+├── buildTools/                         # per-platform toolchain (win32-x64, win32-ia32,
+│                                       # linux-x64/arm64, darwin-x64/arm64) that the app
+│                                       # uses to compile ROMs
 ├── src/
-│   ├── apps/gb-studio/                 # proceso principal Electron: main.ts, menu.ts
-│   │                                   # (menú nativo — aquí vive la entrada «AI-MCP»,
-│   │                                   #  ver AI/AGENTS_PROJECT.md)
-│   ├── apps/gb-studio-cli/             # CLI headless (make:cli)
-│   ├── apps/gbs-music-web/             # app web de música
-│   ├── renderer/ components/ store/    # UI React/Redux del editor
-│   └── lib/ shared/ scripts/ ...       # compilador, librerías, scripts de repo
-├── test/                               # tests Jest
-└── AI/                                 # material de IA (MCP, tools, docs) — ver
+│   ├── apps/gb-studio/                 # Electron main process: main.ts, menu.ts
+│   │                                   # (native menu — the «AI-MCP» entry lives here,
+│   │                                   #  see AI/AGENTS_PROJECT.md)
+│   ├── apps/gb-studio-cli/             # headless CLI (make:cli)
+│   ├── apps/gbs-music-web/             # music web app
+│   ├── renderer/ components/ store/    # React/Redux editor UI
+│   └── lib/ shared/ scripts/ ...       # compiler, libraries, repo scripts
+├── test/                               # Jest tests
+└── AI/                                 # AI material (MCP, tools, docs) — see
                                         # AI/AGENTS_PROJECT.md
 ```
 
-## 5. Tests y calidad (obligatorios antes de declarar una tarea completada)
+## 5. Tests and quality (mandatory before declaring a task completed)
 
 ```bash
-yarn tsc      # sin errores
-yarn lint     # sin errores
-yarn test     # en verde (Jest)
+yarn tsc      # no errors
+yarn lint     # no errors
+yarn test     # green (Jest)
 ```
 
-- Cada cambio de comportamiento exige actualizar/añadir aserciones en los tests
-  existentes (setup Jest; no introducir frameworks nuevos).
-- No afirmar que los tests pasan sin haberlos ejecutado; si el entorno no lo permite,
-  decirlo explícitamente.
+- Every behavior change requires updating/adding assertions in the existing tests (Jest
+  setup; do not introduce new frameworks).
+- Do not claim tests pass without having run them; if the environment does not allow it,
+  say so explicitly.
 
-## 6. Invariantes (no violar)
+## 6. Invariants (do not violate)
 
-- **Rutas relativas**; prohibidas rutas absolutas de máquina en docs, código y tests.
-- No mezclar el código de la app con material de IA en `AI/`, salvo la integración
-  **AI-MCP** expresamente autorizada (menú con `mcp-server on/off` — ver
-  `AI/AGENTS_PROJECT.md`; es la única excepción).
-- Respetar `engines` de Node (`>=24.16 <25`) y el gestor Yarn; no migrar a npm/pnpm.
-- Formato y lint con las configs existentes (Prettier/ESLint); seguir el estilo del
-  código circundante.
+- **Relative paths**; absolute machine paths are forbidden in docs, code and tests.
+- Do not mix app code with AI material in `AI/`, except for the expressly authorized
+  **AI-MCP** integration (menu with `mcp-server on/off` — see
+  `AI/AGENTS_PROJECT.md`; it is the only exception).
+- Respect the Node `engines` (`>=24.16 <25`) and the Yarn package manager; do not
+  migrate to npm/pnpm.
+- Format and lint with the existing configs (Prettier/ESLint); follow the style of the
+  surrounding code.
+- **MCP/GB Studio separation (user directive).** The MCP code and its integration must
+  stay clearly separated from GB Studio's code, so that syncing the fork with future
+  upstream versions stays easy. Inside GB Studio there must be **nothing but thin calls
+  to the MCP**, and every one of those call sites must be documented in
+  `\DOCS\DOC_SRC_MCP_CALLS.md`. To that end, the MCP-related code is split into exactly
+  three parts:
+  1. **Call sites** — the invocations of the MCP API embedded in GB Studio's `src/`.
+     They only call; they contain no MCP logic. All of them must be documented in
+     `\DOCS\DOC_SRC_MCP_CALLS.md`.
+  2. **API-call implementation** — the code that actually implements those calls, kept
+     on the AI side in `\AI\src_mcp_api_calls`.
+  3. **MCP core** — the MCP itself (server, tools, tests), unchanged and structured as
+     it is today, inside `\AI`.
