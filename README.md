@@ -11,20 +11,30 @@ Twitter: [@maltby](https://www.twitter.com/maltby)
 Reddit: [/r/gbstudio](https://www.reddit.com/r/gbstudio)  
 Discord: [Join Chat](https://discord.gg/bxerKnc)
 
-GB Studio is a quick and easy to use retro game creator for Game Boy available for Mac, Linux and Windows.
-For more information see the [GB Studio](https://www.gbstudio.dev) site
+**GB Studio** is a quick, easy-to-use, drag-and-drop **retro game creator for Nintendo Game Boy** — free, open source (MIT licensed) and available for **Windows, macOS and Linux**. Build your game visually and export it as a Game Boy ROM (`.gb`), an Analogue Pocket file or a web build.
+
+For more information, see the official [GB Studio](https://www.gbstudio.dev) site.
 
 ![GB Studio](gbstudio.gif)
 
-GB Studio consists of an [Electron](https://electronjs.org/) game builder application and [GBVM](https://github.com/chrismaltby/gbvm), a C-based game engine using [GBDK](https://gbdk.org/).
+GB Studio consists of an [Electron](https://electronjs.org/) game builder application and [GBVM](https://github.com/chrismaltby/gbvm), a C-based game engine using [GBDK](https://gbdk.org/). This repository also ships an **AI-MCP integration** (see [AI-MCP: controlling GB Studio from an AI](#ai-mcp-controlling-gb-studio-from-an-ai)) that lets AI agents operate the full editor.
+
+## Contents
+
+- [Installation](#installation)
+- [GB Studio CLI](#gb-studio-cli)
+- [AI-MCP: controlling GB Studio from an AI](#ai-mcp-controlling-gb-studio-from-an-ai)
+- [GBS Music](#gbs-music)
+- [Documentation](#documentation)
+- [Note For Translators](#note-for-translators)
 
 ## Installation
 
 Download a release for your operating system from the [GB Studio Downloads](https://www.gbstudio.dev/download) page.
 
-Or to run from source, clone this repo then:
+Or to build from source: clone this repository, then
 
-- Install [NodeJS](https://nodejs.org/) (required version is given in [.nvmrc](.nvmrc))
+- Install [NodeJS](https://nodejs.org/) (the required version is given in [.nvmrc](.nvmrc))
 
 ```bash
 > cd gb-studio
@@ -34,7 +44,7 @@ Or to run from source, clone this repo then:
 > npm start
 ```
 
-After checking out a new version you may also need to fetch dependencies again to ensure you have the latest version of GBVM + GBDK etc.
+After checking out a new version you may also need to fetch dependencies again, to make sure you have the latest version of GBVM + GBDK etc.
 
 ```bash
 > cd gb-studio
@@ -50,7 +60,7 @@ GB Studio currently uses Node 24 LTS. If you have [NVM](https://github.com/nvm-s
 
 ## GB Studio CLI
 
-Install GB Studio from source as above then
+Install GB Studio from source as above, then:
 
 ```bash
 > npm run make:cli
@@ -62,7 +72,7 @@ Install GB Studio from source as above then
 
 ### Update the CLI
 
-Pull the latest code and run make:cli again, yarn link is only needed for the first run.
+Pull the latest code and run `make:cli` again (`yarn link` is only needed the first time).
 
 ```bash
 > npm run make:cli
@@ -117,9 +127,9 @@ Pull the latest code and run make:cli again, yarn link is only needed for the fi
 
 ## AI-MCP: controlling GB Studio from an AI
 
-This fork integrates an **MCP (Model Context Protocol) server directly into GB Studio** so an AI agent (e.g. MiMo-V2.6-Flash) can drive 100% of the app's functionality.
+This repository includes a **Model Context Protocol (MCP) server built directly into GB Studio**, so an **AI agent** (any MCP-capable client, such as MiMo-V2.6-Flash) can drive 100% of the app: project creation, validation and editing, ROM / web / Pocket builds, headless playtest emulation, UI automation over the Chrome DevTools Protocol (CDP), and ROM analysis.
 
-- **Toggle from the app:** the native **AI-MCP** menu → `mcp-server on` / `mcp-server off`. When on, an HTTP MCP endpoint listens on `http://127.0.0.1:9334/mcp` (override the port with `GBS_MCP_PORT`); the server runs **in-process** with the app (no child process).
+- **Toggle from the app:** use the native **AI-MCP** menu → `mcp-server on` / `mcp-server off`. While the server is on, an HTTP MCP endpoint listens at `http://127.0.0.1:9334/mcp` (change the port with `GBS_MCP_PORT`). The server runs **in-process** with the application — no child process.
 - **Headless launch (no GUI):**
 
   ```bash
@@ -127,18 +137,18 @@ This fork integrates an **MCP (Model Context Protocol) server directly into GB S
   > gb-studio --mcp-server-off   # normal launch without the server
   ```
 
-- **35 MCP tools** for agents: project validation/editing/creation (`validate_project`, `edit_resource`, `create_project`, `import_asset`, `install_plugin`, …), builds and exports (`build_rom`, `export_web`, `export_pocket`, `eject`), headless playtest, GB Studio UI control over CDP (`ui_eval`, `ui_click_at`, `ui_key` for native accelerators…), ROM analysis and `dialogue_review` (full `EVENT_TEXT` inventory). Authoritative list and usage: [`AI/gbs-mcp/README.md`](AI/gbs-mcp/README.md) — including the test scripts (`selftest`, `protocoltest`, `uitest`).
+- **35 MCP tools** for agents, covering project validation/editing/creation (`validate_project`, `edit_resource`, `create_project`, `import_asset`, `install_plugin`, …), builds and exports (`build_rom`, `export_web`, `export_pocket`, `eject`), headless playtest, GB Studio UI control over CDP (`ui_eval`, `ui_click_at`, `ui_key` for native accelerators…), ROM analysis, and `dialogue_review` (a full `EVENT_TEXT` inventory). The authoritative list and usage guide — including the test scripts (`selftest`, `protocoltest`, `uitest`) — is [`AI/gbs-mcp/README.md`](AI/gbs-mcp/README.md).
 - **Registering with an AI client** (example for `.mimocode/mimocode.json`):
 
   ```jsonc
   { "mcp": { "gbs": { "type": "remote", "url": "http://127.0.0.1:9334/mcp", "oauth": false, "timeout": 300000 } } }
   ```
 
-  The endpoint only responds while the app is open and the server is **on**. Full setup, verification and troubleshooting: [`AGENTS_PROJECT_AI_TOOLS_INSTALL.md`](AGENTS_PROJECT_AI_TOOLS_INSTALL.md). Project rules and both work scopes (building the app + the MCP): [`AGENTS_PROJECT.md`](AGENTS_PROJECT.md).
+  The endpoint only answers while the app is open and the server is **on**. Full setup, verification and troubleshooting: [`AGENTS_PROJECT_AI_TOOLS_INSTALL.md`](AGENTS_PROJECT_AI_TOOLS_INSTALL.md). Project rules and both work scopes (building the app + the MCP): [`AGENTS_PROJECT.md`](AGENTS_PROJECT.md).
 
 ### Third-party tools in `AI/tools`
 
-Convenient reference copies of third-party GitHub projects live under `AI/tools/` (shallow clones; **reference/docs only** — the app never executes them from there, and they never replace the active `buildTools/` toolchain).
+Convenient reference copies of third-party GitHub projects live under `AI/tools/` (shallow clones used for **reference and documentation only** — the app never executes them from there, and they never replace the active `buildTools/` toolchain).
 
 **Already vendored:** [`rgbds`](https://github.com/gbdev/rgbds) (assembler + opcode manuals), [`gbdk-2020`](https://github.com/gbdk-2020/gbdk-2020) (source/SDCC docs), [`pandocs`](https://github.com/gbdev/pandocs) (offline GB specification), [`mgba`](https://github.com/mgba-emu/mgba) (emulator), [`rea`](https://github.com/morluto/rea → mirror `coderfast/rea`) (source of the `rea` MCP package).
 
@@ -159,35 +169,35 @@ Convenient reference copies of third-party GitHub projects live under `AI/tools/
 # git clone --depth 1 https://github.com/LIJI32/SameBoy           AI/tools/SameBoy
 ```
 
-Clone the upstream project or your own mirror/fork (the existing vendored tools were cloned from `github.com/coderfast/*` mirrors). Keep everything AI-related inside `AI/` — that separation is an invariant of this repo (see [`AGENTS_PROJECT.md`](AGENTS_PROJECT.md)).
+Clone the upstream project or your own mirror/fork (the existing vendored tools were cloned from `github.com/coderfast/*` mirrors). Keep everything AI-related inside `AI/` — that separation is an invariant of this repository (see [`AGENTS_PROJECT.md`](AGENTS_PROJECT.md)).
 
 ## GBS Music
 
-A standalone web application of the music editor is available at https://music.gbstudio.dev/
+A standalone web version of the music editor is available at https://music.gbstudio.dev/
 
-To run this application locally
+To run this application locally:
 
 ```bash
 > npm run start:music-web
 ```
 
-or to generate the assets for self hosting
+or to generate the assets for self-hosting:
 
 ```bash
 > npm run build:music-web
 ```
 
-which will output build files to `out/music-web`.
+Build files are written to `out/music-web`.
 
 ## Documentation
 
-[GB Studio Documentation](https://www.gbstudio.dev/docs)
+[GB Studio Documentation](https://www.gbstudio.dev/docs) — guides for building games, working with events and scripts, GBVM and the rest of the editor.
 
 ## Note For Translators
 
-If you'd like to help contribute new language localisations to GB Studio you can do so by submitting pull requests adding or updating the JSON files found here https://github.com/chrismaltby/gb-studio/tree/develop/src/lang
+If you'd like to help contribute new language localisations to GB Studio, do so by submitting pull requests that add or update the JSON files found here: https://github.com/chrismaltby/gb-studio/tree/develop/src/lang
 
-If you're looking to update an existing translation with content that is missing, there is a handy script that lists keys found in the English localisation that are not found and copies them to your localisation
+If you're updating an existing translation and need to find content that is missing, there is a handy script that lists keys found in the English localisation but not in yours, and copies them into your localisation:
 
 ```bash
 npm run missing-translations lang
