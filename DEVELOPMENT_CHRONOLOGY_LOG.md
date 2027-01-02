@@ -812,6 +812,24 @@ Verification: fence count **34 = unchanged**; `git diff` filtered for command li
 20270102061117293 - Agent Name: mimocode - Alias: main - type = agent - status = started
 
 Task: commit and push the SEO/IA README pass (user: 'sí, súbelo todo, commit and push'). Goal: push README.md (prose rewrite) + chronology with a descriptive message; exclude the three usual untracked paths. Branch in sync at 7fbfb7a66. Files expected to touch (in the commit): README.md, DEVELOPMENT_CHRONOLOGY_LOG.md; git history.
+
+20270102061155133 - Agent Name: mimocode - Alias: main - type = agent - status = completed
+
+Task: commit and push the SEO/IA README pass (same task identity as the start entry at 20270102061117293).
+Result: staged the two files; commit **0111f8dca** `docs: SEO and AI-friendly README pass - keyword-rich lead, TOC, explicit MCP/CDP terms` — 2 files, +49/−21 — with a descriptive body recording what changed (lead keywords, TOC anchors, definition-first AI-MCP lead, tightened intros) and what was proven preserved (34 fences/commands byte-exact via diff filter, both copyrights verbatim, 32 URLs, tables, gif, community links). Push: `7fbfb7a66..0111f8dca master_mcp -> master_mcp` (exit 0).
+Verification: `git log -1` = 0111f8dca; post-push status = only the three intended untracked paths (0 modified/staged). This completion entry stays local for a future push. Files touched: git history (1 commit pushed), DEVELOPMENT_CHRONOLOGY_LOG.md (start + completion).
+20270102061754637 - Agent Name: mimocode - Alias: main - type = agent - status = started
+
+Task: README rendering fixes from the user's screenshot (user: 'los copyright se ven seguidos' → later clarified 'Pegalo más al copyright de arriba' → 'no quiero linea entre ambos'; plus 'centra la otra imagen del GB Studio'). Goal: copyright lines end as ONE continuous paragraph (no line between them, matching what the user wants — the blank-line and `<br>` variants were tried and rejected); center the upstream demo GIF like the MCP banner. Files expected to touch: README.md, DEVELOPMENT_CHRONOLOGY_LOG.md (start + completion). NOTE: start+completion written together (retroactive start).
+
+20270102061754679 - Agent Name: mimocode - Alias: main - type = agent - status = completed
+
+Task: README rendering fixes (same task identity as the start entry above).
+Result: iteration path recorded for clarity — (a) after the user's screenshot showed both copyrights flowing on one line, I first split them with a blank line (two paragraphs); (b) user then asked to stick them closer → hard break `<br>`; (c) final directive «no quiero línea entre ambos» → **both copyright sentences now live in a SINGLE paragraph on one line** (blank line and `<br>` removed; verified by re-read). Separately, the demo gif `![GB Studio](gbstudio.gif)` was wrapped in `<p align="center">` with the descriptive alt «GB Studio — drag-and-drop retro game maker for Game Boy in action». Fence count still 34; no commands/links touched.
+Verification: README head re-read shows banner → one-line dual copyright → community links → lead → **centered gif**; fences 34 ✓. Documentation task: no tests applicable (stated, not run). Files touched: README.md (copyright line join + gif centering), DEVELOPMENT_CHRONOLOGY_LOG.md (start + completion).
+20270102061813945 - Agent Name: mimocode - Alias: main - type = agent - status = started
+
+Task: commit and push the README rendering fixes + chronology (user: 'sí, subelo con commit y push y la cronologia también'). Goal: push README.md (single-line copyrights + centered gif) and all chronology entries; descriptive message; exclude the three usual untracked paths AND the user's Screenshot PNG at the repo root (their capture — not committed unless asked). Branch in sync at 0111f8dca. Files expected to touch (in the commit): README.md, DEVELOPMENT_CHRONOLOGY_LOG.md; git history.
 20270102045530829 - Agent Name: mimocode - Alias: main - type = agent - status = started
 
 Task: commit and push the accumulated W3–W6 work (user: 'Haz el commit and push en github primero con mensaje descriptivo y luego sigue con T6 Fase 2'). Goal: push fronts W3 (ui_key + accelerators), W4 (exports/eject), W5 (create_project/import_asset/install_plugin/prefs) and W6 (dialogue_review + re-audit + 35-tool counts) with a descriptive message; explicit staging — never NotAHeroGB/DEV_TEMP/.mimocode/Task.txt/Original eBooks/mod2gbt. Branch verified in sync at 2b7c3b4c5. Files expected to touch (in the commit): AGENTS_PROJECT.md, AI/gbs-mcp/README.md, AI/gbs-mcp/src/{build,server,uicontrol,uitest}.mjs, AI/gbs-mcp/src/{accelerators,dialoguereview,eject,importasset,newproject,plugins}.mjs (new), PLANS/PLAN_DEVELOPMENT.md, DEVELOPMENT_CHRONOLOGY_LOG.md; git history.

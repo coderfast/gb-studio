@@ -3,8 +3,7 @@
   <img src="DOCS/project_image_rounded.png" alt="GB Studio with MCP — the GitHub project connected to AI agents through the Model Context Protocol" width="600">
 </p>
 
-Copyright (c) 2019-2026 Chris Maltby, released under the [MIT license](https://opensource.org/licenses/MIT).
-AI MCP Copyright (c) 2027 Coderfast, released under the [MIT license](https://opensource.org/licenses/MIT).
+Copyright (c) 2019-2026 Chris Maltby, released under the [MIT license](https://opensource.org/licenses/MIT). AI MCP Copyright (c) 2027 Coderfast, released under the [MIT license](https://opensource.org/licenses/MIT).
 
 Patreon: [gbstudiodev](https://www.patreon.com/gbstudiodev)  
 Twitter: [@maltby](https://www.twitter.com/maltby)  
@@ -15,7 +14,9 @@ Discord: [Join Chat](https://discord.gg/bxerKnc)
 
 For more information, see the official [GB Studio](https://www.gbstudio.dev) site.
 
-![GB Studio](gbstudio.gif)
+<p align="center">
+  <img src="gbstudio.gif" alt="GB Studio — drag-and-drop retro game maker for Game Boy in action">
+</p>
 
 GB Studio consists of an [Electron](https://electronjs.org/) game builder application and [GBVM](https://github.com/chrismaltby/gbvm), a C-based game engine using [GBDK](https://gbdk.org/). This repository also ships an **AI-MCP integration** (see [AI-MCP: controlling GB Studio from an AI](#ai-mcp-controlling-gb-studio-from-an-ai)) that lets AI agents operate the full editor.
 
