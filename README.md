@@ -2,6 +2,8 @@
 
 [![Github Actions Status](https://github.com/chrismaltby/gb-studio/actions/workflows/main.yml/badge.svg?branch=develop)](https://github.com/chrismaltby/gb-studio/actions?query=branch%3Adevelop) [![Storybook](https://img.shields.io/badge/Storybook-FF4785?logo=storybook&logoColor=white)](https://chrismaltby.github.io/gb-studio/storybook) [![Code Coverage](https://img.shields.io/badge/Coverage-blue?logo=jest&logoColor=white)](https://chrismaltby.github.io/gb-studio/coverage)
 
+![GB Studio with MCP — the GitHub project connected to AI agents through the Model Context Protocol](DOCS/project_image.jpeg)
+
 Copyright (c) 2019-2026 Chris Maltby, released under the [MIT license](https://opensource.org/licenses/MIT).
 
 Patreon: [gbstudiodev](https://www.patreon.com/gbstudiodev)  
@@ -112,6 +114,52 @@ Pull the latest code and run make:cli again, yarn link is only needed for the fi
   ```
 
   Make a ROM file from gbsproj and print a ROM usage report to stdout
+
+## AI-MCP: controlling GB Studio from an AI
+
+This fork integrates an **MCP (Model Context Protocol) server directly into GB Studio** so an AI agent (e.g. MiMo-V2.6-Flash) can drive 100% of the app's functionality.
+
+- **Toggle from the app:** the native **AI-MCP** menu → `mcp-server on` / `mcp-server off`. When on, an HTTP MCP endpoint listens on `http://127.0.0.1:9334/mcp` (override the port with `GBS_MCP_PORT`); the server runs **in-process** with the app (no child process).
+- **Headless launch (no GUI):**
+
+  ```bash
+  > gb-studio --mcp-server-on    # no windows; AI-MCP server active and ready for an AI session
+  > gb-studio --mcp-server-off   # normal launch without the server
+  ```
+
+- **35 MCP tools** for agents: project validation/editing/creation (`validate_project`, `edit_resource`, `create_project`, `import_asset`, `install_plugin`, …), builds and exports (`build_rom`, `export_web`, `export_pocket`, `eject`), headless playtest, GB Studio UI control over CDP (`ui_eval`, `ui_click_at`, `ui_key` for native accelerators…), ROM analysis and `dialogue_review` (full `EVENT_TEXT` inventory). Authoritative list and usage: [`AI/gbs-mcp/README.md`](AI/gbs-mcp/README.md) — including the test scripts (`selftest`, `protocoltest`, `uitest`).
+- **Registering with an AI client** (example for `.mimocode/mimocode.json`):
+
+  ```jsonc
+  { "mcp": { "gbs": { "type": "remote", "url": "http://127.0.0.1:9334/mcp", "oauth": false, "timeout": 300000 } } }
+  ```
+
+  The endpoint only responds while the app is open and the server is **on**. Full setup, verification and troubleshooting: [`AGENTS_PROJECT_AI_TOOLS_INSTALL.md`](AGENTS_PROJECT_AI_TOOLS_INSTALL.md). Project rules and both work scopes (building the app + the MCP): [`AGENTS_PROJECT.md`](AGENTS_PROJECT.md).
+
+### Third-party tools in `AI/tools`
+
+Convenient reference copies of third-party GitHub projects live under `AI/tools/` (shallow clones; **reference/docs only** — the app never executes them from there, and they never replace the active `buildTools/` toolchain).
+
+**Already vendored:** [`rgbds`](https://github.com/gbdev/rgbds) (assembler + opcode manuals), [`gbdk-2020`](https://github.com/gbdk-2020/gbdk-2020) (source/SDCC docs), [`pandocs`](https://github.com/gbdev/pandocs) (offline GB specification), [`mgba`](https://github.com/mgba-emu/mgba) (emulator), [`rea`](https://github.com/morluto/rea → mirror `coderfast/rea`) (source of the `rea` MCP package).
+
+**Recommended additions:**
+
+| Project | Why it's convenient here |
+|---|---|
+| [`pinobatch/hUGETracker`](https://github.com/pinobatch/hUGETracker) | Authoring/reference for the `.uge` music format GB Studio uses (music tooling, future note-level editing) |
+| [`rizinorg/rizin`](https://github.com/rizinorg/rizin) (+ [`Cutter`](https://github.com/rizinorg/cutter)) | Reverse-engineering provider integrated by the `rea` MCP (see `PLANS/PLAN_REA_FUNCTIONALITY.md`) |
+| [`NationalSecurityAgency/ghidra`](https://github.com/NationalSecurityAgency/ghidra) (+ JDK 25) | Decompiler provider for `rea` (Ghidra ≥ 12.2 required — same doc; free, no account) |
+| [`LIJI32/SameBoy`](https://github.com/LIJI32/SameBoy) | Reference Game Boy emulator with rich debugging — handy to cross-check playtest behaviour |
+
+```bash
+> git clone --depth 1 https://github.com/pinobatch/hUGETracker AI/tools/hUGETracker
+# same pattern for the others you need:
+# git clone --depth 1 https://github.com/rizinorg/rizin           AI/tools/rizin
+# git clone --depth 1 https://github.com/NationalSecurityAgency/ghidra AI/tools/ghidra
+# git clone --depth 1 https://github.com/LIJI32/SameBoy           AI/tools/SameBoy
+```
+
+Clone the upstream project or your own mirror/fork (the existing vendored tools were cloned from `github.com/coderfast/*` mirrors). Keep everything AI-related inside `AI/` — that separation is an invariant of this repo (see [`AGENTS_PROJECT.md`](AGENTS_PROJECT.md)).
 
 ## GBS Music
 
