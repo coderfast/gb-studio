@@ -49,14 +49,17 @@
    `corepack yarn package` → `out/GB Studio-win32-x64/gb-studio.exe`; `GBS_EXE=<exe>`
    → UI OK; the fixed 3 s sleep became a 20 s load-poll).
 
-### P2 — Phase 2: MCP integrated in-process (NEXT big item)
+### P2 — Phase 2: MCP integrated in-process — **DONE 2027-01-02 (T6)**
 
-4. **Integrate the server without a child process** — menu manages the server
-   in-process; `mcpLink.ts` spawn retires. Rules: no rewrite from scratch, inherit the
-   tool catalog, keep `selftest`/`protocoltest`/`validate_sm83` + app Jest green,
-   `src/` style for repo code. **Scope = the §6 three-part path (user decision
-   2027-01-02, recorded in `AGENTS_PROJECT.md` §7):** core stays in `\AI`, layer
-   `\AI\src_mcp_api_calls`, `src/` keeps only thin call sites.
+4. **Integrate the server without a child process — DONE** via the §6 three-part path
+   (user decision recorded in `AGENTS_PROJECT.md` §7): core stays in `\AI\gbs-mcp`
+   (untouched location; `isDirectRun` entry guard + exported `startHttpServer` Promise),
+   new layer `\AI\src_mcp_api_calls` (part 2), `src/lib/mcp/mcpLink.ts` rewritten as the
+   thin call site (spawn/`ELECTRON_RUN_AS_NODE`/banner/onExit retired). Rules honored:
+   no rewrite, catalog inherited (35 tools), suites green (tsc/lint 0, jest 21/21,
+   protocoltest PROTOCOL OK, headless e2e: `initialize` on 9334 with **zero** child
+   processes). mcpLink.test.ts adapted (injected layer double; real HTTP coverage =
+   protocoltest + in-process e2e). `DOCS/DOC_SRC_MCP_CALLS.md` updated.
 
 ### P3 — «100% functionality» fronts → **§6.3 below — ALL DONE (W1–W6)**
 

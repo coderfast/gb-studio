@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { validateProject, backgroundInfo, spriteInfo, sceneInfo } from "./validate.mjs";
 import { editResource, writeRleField, createResource } from "./edit.mjs";
 import { buildRom, cliStatus, exportWeb, exportPocket, exportGbdk } from "./build.mjs";
@@ -22,6 +22,13 @@ import { GbSession } from "./emulator.mjs";
 import { encodePng } from "./png.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Ejecutado DIRECTAMENTE como script (node server.mjs / child protocoltest): adjunta
+// stdio y procesa --http/GBS_MCP_HTTP. Importado IN-PROCESS (Fase 2, parte 2
+// \AI\src_mcp_api_calls): NO toca stdin ni auto-arranca — el call site llama a
+// startHttpServer() explícitamente.
+const isDirectRun = Boolean(
+  process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href,
+);
 const OUT_DIR = path.join(__dirname, "..", "out");
 // Proyecto por defecto: <GBS_ROOT>/NotAHeroGB resuelto desde este fichero (portable);
 // GBS_PROJECT sigue teniendo prioridad.
@@ -361,20 +368,22 @@ function spriteIndexOfSafe(r, g, b, a) {
   return g >= 205 ? 1 : g >= 130 ? 2 : 3;
 }
 
-// ---- transporte stdio JSON-RPC (una petición por línea) ----
-let buf = "";
-process.stdin.on("data", (chunk) => {
-  buf += chunk.toString("utf8");
-  let idx;
-  while ((idx = buf.indexOf("\n")) >= 0) {
-    const line = buf.slice(0, idx).trim();
-    buf = buf.slice(idx + 1);
-    if (!line) continue;
-    let msg;
-    try { msg = JSON.parse(line); } catch { continue; }
-    handle(msg);
-  }
-});
+// ---- transporte stdio JSON-RPC (una petición por línea) — sólo ejecución directa ----
+if (isDirectRun) {
+  let buf = "";
+  process.stdin.on("data", (chunk) => {
+    buf += chunk.toString("utf8");
+    let idx;
+    while ((idx = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, idx).trim();
+      buf = buf.slice(idx + 1);
+      if (!line) continue;
+      let msg;
+      try { msg = JSON.parse(line); } catch { continue; }
+      handle(msg);
+    }
+  });
+}
 function send(obj) { process.stdout.write(JSON.stringify(obj) + "\n"); }
 async function handle(msg, respond) {
   const write = respond || send;
@@ -408,69 +417,80 @@ async function handle(msg, respond) {
   }
 }
 
-// ---- transporte HTTP opcional (enlace menú AI-MCP de GB Studio) ----
+// ---- transporte HTTP opcional (enlace menú AI-MCP de GB Studio / Fase 2 in-process) ----
 // POST /mcp → JSON-RPC (200 con respuesta | 202 en notificaciones); GET → 405.
-function startHttpServer(port) {
-  const server = http.createServer((req, res) => {
-    const url = (req.url || "").split("?")[0];
-    if (req.method === "POST" && url === "/mcp") {
-      let body = "";
-      let aborted = false;
-      req.on("data", (chunk) => {
-        body += chunk;
-        if (body.length > 8 * 1024 * 1024) {
-          aborted = true;
-          res.writeHead(413).end();
-          req.destroy();
-        }
+// Exportado: resuelve al escuchar (el call site no necesita el banner) y NO hace
+// process.exit en error (en proceso mataría la app; el caller decide — el CLI lo captura).
+export function startHttpServer(port) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const url = (req.url || "").split("?")[0];
+      if (req.method === "POST" && url === "/mcp") {
+        let body = "";
+        let aborted = false;
+        req.on("data", (chunk) => {
+          body += chunk;
+          if (body.length > 8 * 1024 * 1024) {
+            aborted = true;
+            res.writeHead(413).end();
+            req.destroy();
+          }
+        });
+        req.on("end", async () => {
+          if (aborted) return;
+          let msg;
+          try { msg = JSON.parse(body); } catch {
+            res.writeHead(400, { "content-type": "application/json" });
+            res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }));
+            return;
+          }
+          if (!msg || typeof msg !== "object" || Array.isArray(msg)) {
+            res.writeHead(400, { "content-type": "application/json" });
+            res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request" } }));
+            return;
+          }
+          const responses = [];
+          await handle(msg, (obj) => responses.push(obj));
+          if (responses.length === 0) {
+            res.writeHead(202).end();
+          } else {
+            res.writeHead(200, { "content-type": "application/json" });
+            res.end(JSON.stringify(responses[0]));
+          }
+        });
+        return;
+      }
+      if (url === "/mcp") {
+        res.writeHead(405, { allow: "POST" }).end();
+        return;
+      }
+      res.writeHead(404).end();
+    });
+    server.once("error", (err) => {
+      process.stderr.write(`gbs-mcp http error: ${err.message}\n`);
+      reject(err);
+    });
+    server.listen(port, "127.0.0.1", () => {
+      const actual = server.address().port;
+      process.stdout.write(`gbs-mcp http listening on 127.0.0.1:${actual}\n`);
+      resolve({
+        port: actual,
+        close: () => new Promise((r) => server.close(() => r())),
       });
-      req.on("end", async () => {
-        if (aborted) return;
-        let msg;
-        try { msg = JSON.parse(body); } catch {
-          res.writeHead(400, { "content-type": "application/json" });
-          res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }));
-          return;
-        }
-        if (!msg || typeof msg !== "object" || Array.isArray(msg)) {
-          res.writeHead(400, { "content-type": "application/json" });
-          res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request" } }));
-          return;
-        }
-        const responses = [];
-        await handle(msg, (obj) => responses.push(obj));
-        if (responses.length === 0) {
-          res.writeHead(202).end();
-        } else {
-          res.writeHead(200, { "content-type": "application/json" });
-          res.end(JSON.stringify(responses[0]));
-        }
-      });
-      return;
-    }
-    if (url === "/mcp") {
-      res.writeHead(405, { allow: "POST" }).end();
-      return;
-    }
-    res.writeHead(404).end();
-  });
-  server.on("error", (err) => {
-    process.stderr.write(`gbs-mcp http error: ${err.message}\n`);
-    process.exit(1);
-  });
-  server.listen(port, "127.0.0.1", () => {
-    process.stdout.write(`gbs-mcp http listening on 127.0.0.1:${server.address().port}\n`);
+    });
   });
 }
 
-const httpArgIdx = process.argv.indexOf("--http");
-const httpEnv = process.env.GBS_MCP_HTTP;
-if (httpArgIdx >= 0 || httpEnv) {
-  const raw = httpArgIdx >= 0 ? process.argv[httpArgIdx + 1] : httpEnv;
-  const port = Number(raw);
-  if (!Number.isInteger(port) || port < 0 || port > 65535) {
-    process.stderr.write(`gbs-mcp: puerto HTTP inválido "${raw}" (0-65535)\n`);
-    process.exit(1);
+if (isDirectRun) {
+  const httpArgIdx = process.argv.indexOf("--http");
+  const httpEnv = process.env.GBS_MCP_HTTP;
+  if (httpArgIdx >= 0 || httpEnv) {
+    const raw = httpArgIdx >= 0 ? process.argv[httpArgIdx + 1] : httpEnv;
+    const port = Number(raw);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+      process.stderr.write(`gbs-mcp: puerto HTTP inválido "${raw}" (0-65535)\n`);
+      process.exit(1);
+    }
+    startHttpServer(port).catch(() => process.exit(1));
   }
-  startHttpServer(port);
 }

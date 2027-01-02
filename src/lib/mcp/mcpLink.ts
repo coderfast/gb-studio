@@ -1,40 +1,80 @@
-import { ChildProcess, spawn } from "child_process";
+// Call site FINO de GB Studio (parte 1 del invariante de tres partes,
+// AGENTS_PROJECT.md §6): toda la implementación vive en la parte 2
+// (\AI\src_mcp_api_calls) y el núcleo MCP (parte 3) sigue intacto en
+// \AI\gbs-mcp. Ver DOCS/DOC_SRC_MCP_CALLS.md.
+// Fase 2 (2027-01-02): SIN proceso hijo — se importa la capa en proceso y el
+// servidor HTTP corre dentro de la app (spawn/ELECTRON_RUN_AS_NODE/banner retirados;
+// en proceso no hay evento «hijo muerto», por eso el antiguo onExit desapareció).
 import { existsSync } from "fs";
 import Path from "path";
+import { pathToFileURL } from "url";
 
-// Enlace con el servidor MCP que vive en AI/gbs-mcp (fase 1 de la estrategia de
-// integración: enlazar primero, integrar plenamente después — ver AI/AGENTS_PROJECT.md).
-const MCP_HTTP_BANNER = /gbs-mcp http listening on 127\.0\.0\.1:(\d+)/;
-const START_TIMEOUT_MS = 5000;
 const DEFAULT_MCP_HTTP_PORT = 9334;
 
-let child: ChildProcess | null = null;
-let exitCallback: (() => void) | null = null;
+type McpApiLayer = {
+  startServer: (opts: { port: number }) => Promise<{
+    port: number;
+    inProcess: boolean;
+    corePath: string;
+  }>;
+  stopServer: () => Promise<{ ok: boolean; stopped: boolean }>;
+  isRunning?: () => boolean;
+  status?: () => {
+    running: boolean;
+    port: number | null;
+    corePath: string | null;
+    inProcess: boolean;
+  };
+};
 
-const resolveMcpServerScript = (): string => {
-  const envScript = process.env.GBS_MCP_SERVER;
-  if (envScript) {
-    if (!existsSync(envScript)) {
-      throw new Error(`AI-MCP: GBS_MCP_SERVER no existe: ${envScript}`);
-    }
-    return envScript;
-  }
+let layer: McpApiLayer | null = null;
+let running = false;
+
+const resolveLayerPath = (): string => {
   const candidates: string[] = [];
   if (__dirname.indexOf(".webpack") > -1) {
     const rootDir = __dirname.substring(0, __dirname.lastIndexOf(".webpack"));
-    candidates.push(Path.join(rootDir, "AI", "gbs-mcp", "src", "server.mjs"));
+    candidates.push(Path.join(rootDir, "AI", "src_mcp_api_calls", "index.mjs"));
   }
-  candidates.push(
-    Path.join(process.cwd(), "AI", "gbs-mcp", "src", "server.mjs"),
-  );
+  candidates.push(Path.join(process.cwd(), "AI", "src_mcp_api_calls", "index.mjs"));
   for (const candidate of candidates) {
     if (existsSync(candidate)) {
       return candidate;
     }
   }
   throw new Error(
-    `AI-MCP: no se encontró AI/gbs-mcp/src/server.mjs (probado: ${candidates.join(", ")}). Ejecuta desde la fuente o define GBS_MCP_SERVER.`,
+    `AI-MCP: no se encontró AI/src_mcp_api_calls/index.mjs (probado: ${candidates.join(", ")}). Ejecuta desde la fuente.`,
   );
+};
+
+const validateCoreEnv = (): void => {
+  const env = process.env.GBS_MCP_SERVER;
+  if (env && !existsSync(env)) {
+    throw new Error(`AI-MCP: GBS_MCP_SERVER no existe: ${env}`);
+  }
+};
+
+/**
+ * import() real, oculto al empaquetador: el bundle de webpack no analiza el cuerpo de
+ * new Function, así que la capa y el núcleo (ficheros .mjs de AI/) se cargan en
+ * tiempo de ejecución en vez de empaquetarse en el main.
+ */
+// eslint-disable-next-line no-new-func
+const runtimeImport = new Function("u", "return import(u);") as (
+  u: string,
+) => Promise<McpApiLayer>;
+
+const defaultLoadLayer = (): Promise<McpApiLayer> =>
+  runtimeImport(pathToFileURL(resolveLayerPath()).href);
+
+// Indirectación sólo para tests: el runtime de jest no permite import() de ESM sin
+// --experimental-vm-modules; los tests inyectan un layer doble y la cobertura HTTP
+// real vive en protocoltest (stdio+HTTP) y en el e2e headless in-process.
+let loadLayerImpl: () => Promise<McpApiLayer> = defaultLoadLayer;
+export const _setLayerLoaderForTests = (
+  loader: (() => Promise<McpApiLayer>) | null,
+): void => {
+  loadLayerImpl = loader ?? defaultLoadLayer;
 };
 
 const resolveMcpServerPort = (): number => {
@@ -46,105 +86,29 @@ const resolveMcpServerPort = (): number => {
   return port;
 };
 
-export interface McpLinkStartOptions {
-  onExit?: () => void;
-}
+export const isMcpLinkRunning = (): boolean => running;
 
-export const isMcpLinkRunning = (): boolean => child !== null;
-
-export const startMcpLink = async (
-  options: McpLinkStartOptions = {},
-): Promise<{ port: number }> => {
-  if (child) {
+export const startMcpLink = async (): Promise<{ port: number }> => {
+  if (running) {
     throw new Error("AI-MCP: el servidor ya está en marcha.");
   }
-  const script = resolveMcpServerScript();
   const port = resolveMcpServerPort();
-  const proc = spawn(process.execPath, [script, "--http", String(port)], {
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  child = proc;
-  exitCallback = options.onExit ?? null;
-
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    let stderrTail = "";
-
-    const tail = () => (stderrTail ? ` ${stderrTail}` : "");
-
-    const failStart = (error: Error) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      clearTimeout(timer);
-      if (child === proc) {
-        child = null;
-      }
-      proc.kill();
-      reject(error);
-    };
-
-    const timer = setTimeout(() => {
-      failStart(
-        new Error(
-          `AI-MCP: el servidor no respondió en ${START_TIMEOUT_MS} ms.${tail()}`,
-        ),
-      );
-    }, START_TIMEOUT_MS);
-
-    proc.once("error", (error) => {
-      failStart(
-        new Error(`AI-MCP: no se pudo lanzar el servidor: ${error.message}`),
-      );
-    });
-
-    proc.once("exit", (code) => {
-      if (child === proc) {
-        child = null;
-      }
-      if (!settled) {
-        settled = true;
-        clearTimeout(timer);
-        reject(
-          new Error(
-            `AI-MCP: el servidor terminó antes de estar listo (código ${code}).${tail()}`,
-          ),
-        );
-        return;
-      }
-      exitCallback?.();
-    });
-
-    proc.stdout?.on("data", (chunk) => {
-      const match = String(chunk).match(MCP_HTTP_BANNER);
-      if (!match || settled) {
-        return;
-      }
-      settled = true;
-      clearTimeout(timer);
-      resolve({ port: Number(match[1]) });
-    });
-
-    proc.stderr?.on("data", (chunk) => {
-      stderrTail = (stderrTail + String(chunk)).slice(-500).trim();
-    });
-  });
+  validateCoreEnv();
+  const mod = await loadLayerImpl();
+  const started = await mod.startServer({ port });
+  layer = mod;
+  running = true;
+  return { port: started.port };
 };
 
 export const stopMcpLink = async (): Promise<void> => {
-  const proc = child;
-  if (!proc) {
+  if (!running || !layer) {
+    running = false;
+    layer = null;
     return;
   }
-  await new Promise<void>((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      resolve();
-    };
-    const timer = setTimeout(done, 2000);
-    proc.once("exit", done);
-    proc.kill();
-  });
+  const mod = layer;
+  layer = null;
+  running = false;
+  await mod.stopServer();
 };

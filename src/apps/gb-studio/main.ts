@@ -822,21 +822,13 @@ const mcpCliFlag = parseMcpServerFlag(process.argv);
 const headlessMcpMode = mcpCliFlag === "on";
 
 // Shared by the AI-MCP menu toggle and the headless --mcp-server-on launch.
+// Fase 2 (2027-01-02): el servidor corre EN PROCESO (AI/src_mcp_api_calls) — no hay
+// hijo, por eso ya no se pasa onExit (no existe «muerte inesperada del hijo»).
 const startMcpServerInApp = async (): Promise<void> => {
   if (isMcpLinkRunning()) {
     return;
   }
-  await startMcpLink({
-    onExit: () => {
-      setMenuItemChecked("mcpServerOn", false);
-      setMenuItemChecked("mcpServerOff", true);
-      if (headlessMcpMode) {
-        console.error("AI-MCP: server exited unexpectedly");
-        process.exitCode = 1;
-        app.quit();
-      }
-    },
-  });
+  await startMcpLink();
   setMenuItemChecked("mcpServerOn", true);
   setMenuItemChecked("mcpServerOff", false);
 };
