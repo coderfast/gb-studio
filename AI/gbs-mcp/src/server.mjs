@@ -9,10 +9,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateProject, backgroundInfo, spriteInfo, sceneInfo } from "./validate.mjs";
 import { editResource, writeRleField, createResource } from "./edit.mjs";
-import { buildRom, cliStatus } from "./build.mjs";
+import { buildRom, cliStatus, exportWeb, exportPocket, exportGbdk } from "./build.mjs";
+import { eject } from "./eject.mjs";
+import { createProject } from "./newproject.mjs";
+import { importAsset } from "./importasset.mjs";
+import { installPlugin } from "./plugins.mjs";
+import { dialogueReview } from "./dialoguereview.mjs";
 import { parseHeader, parseSym } from "./gbrom.mjs";
 import { disasm, formatLines } from "./sm83.mjs";
-import { uiConnect, uiStatus, uiScreenshot, uiEval, uiClick, uiClickAt, uiPressKey, uiFindControls, uiClose } from "./uicontrol.mjs";
+import { uiConnect, uiStatus, uiScreenshot, uiEval, uiClick, uiClickAt, uiPressKey, uiKey, uiFindControls, uiClose } from "./uicontrol.mjs";
 import { GbSession } from "./emulator.mjs";
 import { encodePng } from "./png.mjs";
 
@@ -119,6 +124,76 @@ const TOOLS = [
     inputSchema: { type: "object", properties: {}, additionalProperties: false }
   },
   {
+    name: "export_web",
+    description: "Exporta el proyecto a WEB con el CLI del repo (make:web): carpeta de salida con index.html jugable. Devuelve ok, duración, nº ficheros/bytes y tail del log.",
+    inputSchema: { type: "object", properties: {
+      projectDir: { type: "string", description: `Default: ${DEFAULT_PROJECT}` },
+      outputDir: { type: "string", description: "default out/web (auto-regenera); un destino externo exige overwrite:true" },
+      overwrite: { type: "boolean" },
+      timeoutMs: { type: "number", description: "default 300000" }
+    }, additionalProperties: false }
+  },
+  {
+    name: "export_pocket",
+    description: "Exporta el proyecto a POCKET con el CLI del repo (make:pocket): destino = FICHERO .pocket. Devuelve ok, bytes y tail del log.",
+    inputSchema: { type: "object", properties: {
+      projectDir: { type: "string", description: `Default: ${DEFAULT_PROJECT}` },
+      outputDir: { type: "string", description: "ruta del fichero destino (default out/export.pocket)" },
+      overwrite: { type: "boolean" },
+      timeoutMs: { type: "number", description: "default 300000" }
+    }, additionalProperties: false }
+  },
+  {
+    name: "eject",
+    description: "Eject (menús Advanced): component='engine' copia <repo>/appData/engine/{gbvm/src,gbvm/include,engine.json} (= contenido del app.asar) a out/eject/engine; 'build' exporta el proyecto GBDK completo (CLI export) a out/eject/build; 'data' exporta sólo src/data+include/data (CLI export -d) a out/eject/data. Destinos externos requieren overwrite:true.",
+    inputSchema: { type: "object", properties: {
+      component: { type: "string", enum: ["engine", "build", "data"] },
+      projectDir: { type: "string", description: "requerido para build/data (el CLI compila el proyecto); default si se omite: " + DEFAULT_PROJECT },
+      outputDir: { type: "string", description: "base de salida (default out/eject)" },
+      overwrite: { type: "boolean" }
+    }, required: ["component"], additionalProperties: false }
+  },
+  {
+    name: "create_project",
+    description: "Crea un proyecto nuevo copiando una plantilla oficial (appData/templates: blank/gbhtml/gbs2), sustituye los placeholders de project.gbsproj y revalida con validate_project. Devuelve projectDir + validación.",
+    inputSchema: { type: "object", properties: {
+      outputDir: { type: "string", description: "carpeta destino del proyecto (se crea)" },
+      template: { type: "string", description: "blank | gbhtml | gbs2 (default blank)" },
+      name: { type: "string", description: "nombre del proyecto (default: basename de outputDir)" },
+      author: { type: "string" },
+      overwrite: { type: "boolean" }
+    }, required: ["outputDir"], additionalProperties: false }
+  },
+  {
+    name: "import_asset",
+    description: "Importa un asset al proyecto: copia el fichero a assets/<category>/ y escribe su record .gbsres (id/symbol/width…) con el esquema de load*Data. Categorías: emotes, fonts, music (.uge/.mod — fase A de música), sounds (.wav/.vgm/.sav), sprites, backgrounds. Revalida el proyecto al terminar.",
+    inputSchema: { type: "object", properties: {
+      category: { type: "string", enum: ["emotes", "fonts", "music", "sounds", "sprites", "backgrounds"] },
+      sourceFile: { type: "string", description: "ruta absoluta del fichero origen" },
+      projectDir: { type: "string", description: `default: ${DEFAULT_PROJECT}` },
+      name: { type: "string", description: "nombre del recurso (default: basename sin extensión)" },
+      overwrite: { type: "boolean" }
+    }, required: ["category", "sourceFile"], additionalProperties: false }
+  },
+  {
+    name: "install_plugin",
+    description: "Coloca un plugin en <project>/plugins/<nombre>/ (manifest plugin.json validado con la MISMA regla del loader real: JSON + 'version' string) y revalida el proyecto. Devuelve el manifest, la lista de plugins descubiertos y la validación.",
+    inputSchema: { type: "object", properties: {
+      sourceDir: { type: "string", description: "carpeta origen que contiene plugin.json" },
+      projectDir: { type: "string", description: `default: ${DEFAULT_PROJECT}` },
+      name: { type: "string", description: "nombre destino (default: basename de sourceDir)" },
+      overwrite: { type: "boolean" }
+    }, required: ["sourceDir"], additionalProperties: false }
+  },
+  {
+    name: "dialogue_review",
+    description: "Inventario de TODOS los EVENT_TEXT del proyecto (capa A): recorre scripts/escenas/actores/triggers/prefabs a cualquier profundidad y devuelve fichero, ruta del evento y texto. Ideal para revisión de diálogos y localización.",
+    inputSchema: { type: "object", properties: {
+      projectDir: { type: "string", description: `default: ${DEFAULT_PROJECT}` },
+      limit: { type: "number", description: "máximo de entradas (default 500)" }
+    }, additionalProperties: false }
+  },
+  {
     name: "ui_connect",
     description: "Adjunta el MCP a la UI de GB Studio por CDP. Si la app corre sin puerto de depuración la reinicia con --remote-debugging-port (la sesión sin guardar se pierde: misma política que en toda la sesión).",
     inputSchema: { type: "object", properties: {
@@ -153,6 +228,11 @@ const TOOLS = [
     name: "ui_press_key",
     description: "Envía una tecla a la ventana (p.ej. F5 play, Enter). key/code; vk=virtual key code opcional.",
     inputSchema: { type: "object", properties: { key: { type: "string" }, code: { type: "string" }, vk: { type: "number" }, modifiers: { type: "number" } }, required: ["key"], additionalProperties: false }
+  },
+  {
+    name: "ui_key",
+    description: "Dispara un acelerador del menú NATIVO como teclas OS reales (p. ej. 'Ctrl+1' cambia de vista, 'Ctrl+,' abre Preferencias). Los aceleradores del HMENU no son alcanzables vía CDP; en win32 se inyecta con keybd_event poniendo la app en primer plano. Catálogo completo de chords: src/accelerators.mjs (derivado de menu.ts). Otras plataformas: error explícito hasta el gate de 3 SO.",
+    inputSchema: { type: "object", properties: { chord: { type: "string", description: "Chord estilo acelerador: Ctrl+1, Ctrl+Shift+S, Ctrl+, , Ctrl+=" } }, required: ["chord"], additionalProperties: false }
   },
   {
     name: "ui_find_controls",
@@ -234,6 +314,13 @@ async function callTool(name, args = {}) {
     case "create_resource": return ok(createResource(args.file, args.json));
     case "build_rom": return ok(await buildRom({ projectDir: args.projectDir, outputDir: args.outputDir, timeoutMs: args.timeoutMs }));
     case "build_status": return ok(cliStatus());
+    case "export_web": return ok(await exportWeb({ projectDir: args.projectDir ?? DEFAULT_PROJECT, outputDir: args.outputDir, overwrite: args.overwrite, timeoutMs: args.timeoutMs }));
+    case "export_pocket": return ok(await exportPocket({ projectDir: args.projectDir ?? DEFAULT_PROJECT, outputDir: args.outputDir, overwrite: args.overwrite, timeoutMs: args.timeoutMs }));
+    case "eject": return ok(await eject({ component: args.component, projectDir: args.projectDir ?? (args.component !== "engine" ? DEFAULT_PROJECT : undefined), outputDir: args.outputDir, overwrite: args.overwrite }));
+    case "create_project": return ok(createProject({ template: args.template, outputDir: args.outputDir, name: args.name, author: args.author, overwrite: args.overwrite }));
+    case "import_asset": return ok(importAsset({ category: args.category, sourceFile: args.sourceFile, projectDir: args.projectDir ?? DEFAULT_PROJECT, name: args.name, overwrite: args.overwrite }));
+    case "install_plugin": return ok(installPlugin({ sourceDir: args.sourceDir, projectDir: args.projectDir ?? DEFAULT_PROJECT, name: args.name, overwrite: args.overwrite }));
+    case "dialogue_review": return ok(dialogueReview({ projectDir: args.projectDir ?? DEFAULT_PROJECT, limit: args.limit }));
     case "ui_connect": return ok(await uiConnect({ port: args.port, projectPath: args.projectPath, restartIfNoPort: args.restartIfNoPort }));
     case "ui_status": return ok(uiStatus());
     case "ui_screenshot": return ok(await uiScreenshot(args));
@@ -241,6 +328,7 @@ async function callTool(name, args = {}) {
     case "ui_click": return ok(await uiClick(args));
     case "ui_click_at": return ok(await uiClickAt(args));
     case "ui_press_key": return ok(await uiPressKey(args));
+    case "ui_key": return ok(await uiKey(args));
     case "ui_find_controls": return ok(await uiFindControls(args));
     case "ui_close": return ok(uiClose());
     case "gbs_rom_header": {

@@ -216,6 +216,91 @@ export async function uiClick({ selector } = {}) {
   return r.value;
 }
 
+// Chord de acelerador del menú NATIVO (W3). Los aceleradores viven en el HMENU de
+// Windows y Input.dispatchKeyEvent del CDP NO llega a ellos (probado: Ctrl+1 no
+// cambió la vista). Se envían como teclas OS REALES (keybd_event) con la ventana de
+// GB Studio en primer plano; otras plataformas → error explícito hasta el gate 3 SO.
+const VK_MAP = { ",": 0xbc, "-": 0xbd, "=": 0xbb, "+": 0xbb };
+
+function parseChordToVks(chord) {
+  const parts = String(chord).split("+").map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 2) throw new Error(`ui_key: chord inválido "${chord}" (ej. "Ctrl+1")`);
+  const base = parts.pop();
+  const mods = [];
+  for (const m of parts) {
+    const low = m.toLowerCase();
+    if (low === "ctrl" || low === "control" || low === "cmd" || low === "command" || low === "commandorcontrol" || low === "cmdorctrl") mods.push(0x11);
+    else if (low === "shift") mods.push(0x10);
+    else if (low === "alt") mods.push(0x12);
+    else throw new Error(`ui_key: modificador desconocido "${m}"`);
+  }
+  let vk = null;
+  if (/^[0-9]$/.test(base)) vk = 0x30 + Number(base);
+  else if (/^[a-zA-Z]$/.test(base)) vk = base.toUpperCase().charCodeAt(0);
+  else if (VK_MAP[base]) vk = VK_MAP[base];
+  else if (/^F([1-9]|1[0-2])$/.test(base)) vk = 0x70 + Number(base.slice(1)) - 1;
+  else throw new Error(`ui_key: tecla base desconocida "${base}"`);
+  const uniqueMods = [...new Set(mods)];
+  const down = [...uniqueMods, vk];
+  return { down, up: [...down].reverse() };
+}
+
+export async function uiKey({ chord } = {}) {
+  if (!chord || typeof chord !== "string") throw new Error('ui_key: chord requerido (p. ej. "Ctrl+1")');
+  if (process.platform !== "win32") {
+    throw new Error(`ui_key: sólo implementado en win32 (recibido ${process.platform}); la inyección por SO (xdotool/osascript) queda para el gate de 3 SO (W3/§6.5)`);
+  }
+  const { down, up } = parseChordToVks(chord);
+  const arr = (vks) => "@(" + vks.join(",") + ")";
+  // El foco es obligatorio: keybd_event entra por la cola de entrada de la ventana
+  // PRIMER PLANO. Alt-tap primero (regala el derecho de SetForegroundWindow en Windows).
+  const script = `
+$hwnd = $null
+if (${spawnedPid ?? 0} -gt 0) { $proc = Get-Process -Id ${spawnedPid ?? 0} -ErrorAction SilentlyContinue; if ($proc -and $proc.MainWindowHandle -ne 0) { $hwnd = $proc.MainWindowHandle } }
+if (-not $hwnd) { $proc = Get-Process gb-studio -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1; if ($proc) { $hwnd = $proc.MainWindowHandle } }
+if (-not $hwnd) { Write-Output "NO_WINDOW"; exit 1 }
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class GbsW3 {
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+}
+"@
+[GbsW3]::SetForegroundWindow($hwnd) | Out-Null; Start-Sleep -Milliseconds 150
+if ([GbsW3]::GetForegroundWindow() -ne $hwnd) {
+  # Alt-tap sólo si el primer intento fue denegado (regala el derecho de foco en Windows)
+  [GbsW3]::keybd_event(0x12,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40; [GbsW3]::keybd_event(0x12,0,2,[UIntPtr]::Zero)
+  [GbsW3]::SetForegroundWindow($hwnd) | Out-Null; Start-Sleep -Milliseconds 200
+}
+if ([GbsW3]::GetForegroundWindow() -ne $hwnd) { Write-Output "FOCUS_FAIL"; exit 2 }
+foreach ($vk in ${arr(down)}) { [GbsW3]::keybd_event([byte]$vk,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 25 }
+Start-Sleep -Milliseconds 40
+foreach ($vk in ${arr(up)}) { [GbsW3]::keybd_event([byte]$vk,0,2,[UIntPtr]::Zero); Start-Sleep -Milliseconds 25 }
+Start-Sleep -Milliseconds 60
+# Barrido anti-modificador-pegajoso: keyup de Ctrl/Shift/Alt siempre (inofensivo si no estaba abajo)
+foreach ($vk in @(0x11,0x10,0x12)) { [GbsW3]::keybd_event([byte]$vk,0,2,[UIntPtr]::Zero); Start-Sleep -Milliseconds 20 }
+Write-Output "KEY_OK"
+`;
+  const result = await new Promise((resolve) => {
+    const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let out = "", err = "";
+    const timer = setTimeout(() => { child.kill(); resolve({ code: -1, out: out + "\nTIMEOUT" }); }, 8000);
+    child.stdout.on("data", (d) => { out += d.toString(); });
+    child.stderr.on("data", (d) => { err += d.toString(); });
+    child.on("close", (code) => { clearTimeout(timer); resolve({ code, out: out.trim(), err: err.trim() }); });
+    child.on("error", (e) => { clearTimeout(timer); resolve({ code: -1, out: "", err: e.message }); });
+  });
+  if (result.out.includes("NO_WINDOW")) throw new Error("ui_key: no hay ventana de GB Studio con handle (¿app abierta?)");
+  if (result.out.includes("FOCUS_FAIL")) throw new Error("ui_key: no se pudo poner GB Studio en primer plano (SetForegroundWindow denegado)");
+  if (result.code !== 0 || !result.out.includes("KEY_OK")) throw new Error(`ui_key: fallo inyectando "${chord}" (code ${result.code}): ${result.out} ${result.err}`);
+  return { ok: true, chord };
+}
+
 export async function uiPressKey({ key, code, vk, modifiers = 0, holdMs = 60 } = {}) {
   need();
   const c = code || key;

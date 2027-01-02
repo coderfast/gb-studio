@@ -2,7 +2,8 @@
 // Prueba del control UI: conectar, capturar, listar controles, leer título.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { uiConnect, uiScreenshot, uiEval, uiFindControls, uiClickAt, uiClose } from "./uicontrol.mjs";
+import { uiConnect, uiScreenshot, uiEval, uiFindControls, uiClickAt, uiKey, uiClose } from "./uicontrol.mjs";
+import { CdpClient } from "./cdp.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT = process.env.GBS_PROJECT ||
@@ -122,7 +123,8 @@ try {
   // W2.4: flujo mínimo de editor de vistas — Montaje → Sprites → verificar → volver.
   const swBtn = () => `(() => {
     const b = [...document.querySelectorAll('button')].find(x =>
-      x.getBoundingClientRect().y < 40 && /Montaje de escenas|Sprites/.test((x.textContent || '').trim()));
+      x.getBoundingClientRect().y < 40 &&
+      /Montaje de escenas|Sprites|Paletas|Ajustes|Musica|Música|Imágenes|Efectos de sonido|Revisión del diálogo/.test((x.textContent || '').trim()));
     if (!b) return null;
     const r = b.getBoundingClientRect();
     return { text: (b.textContent || '').trim(), x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
@@ -190,6 +192,118 @@ try {
       check("editor open (Sprites view)", false, "menu item Sprites not found");
     }
   }
+
+  // W3: aceleradores del MENÚ NATIVO vía ui_key (teclas OS reales — el HMENU no
+  // responde a Input.dispatchKeyEvent del CDP). ≥8 chords distintos con efecto observable.
+  const swLabelNow = async () => {
+    const s = await uiEval({ expression: swBtn(), awaitPromise: false });
+    return s.ok && s.value ? s.value.text : null;
+  };
+  const accelView = async (chord, want) => {
+    let err = null;
+    try { await uiKey({ chord }); } catch (e) { err = e.message; }
+    await new Promise((r) => setTimeout(r, 900));
+    const got = await swLabelNow();
+    check(`accel ${chord} → view «${want}»`, !err && got === want, err || `label=${got}`);
+  };
+  await accelView("Ctrl+6", "Paletas");
+  await accelView("Ctrl+1", "Montaje de escenas");
+  await accelView("Ctrl+8", "Ajustes");
+  await accelView("Ctrl+2", "Sprites");
+  // Ctrl+4: label exacto según locale («Musica»/«Música») — comprobar cambio respecto al previo
+  try { await uiKey({ chord: "Ctrl+4" }); } catch (e) { check("accel Ctrl+4 → view changes", false, e.message); }
+  await new Promise((r) => setTimeout(r, 900));
+  {
+    const got = await swLabelNow();
+    check("accel Ctrl+4 → view changes", !!got && got !== "Sprites", `label=${got}`);
+  }
+  await accelView("Ctrl+1", "Montaje de escenas"); // restaurar
+
+  // Zoom: Ctrl+= / Ctrl+0 / Ctrl+- con la etiqueta de zoom % (zona superior, y<40)
+  const readZoom = async () => {
+    const z = await uiEval({
+      expression: `(([...document.querySelectorAll('button')].find(b => b.getBoundingClientRect().y < 40 && /^\\d+%$/.test((b.textContent || '').trim())) || {}).textContent || null)`,
+      awaitPromise: false,
+    });
+    return z.ok && z.value ? String(z.value).trim() : null;
+  };
+  const z0 = await readZoom();
+  let zoomErr = null;
+  try { await uiKey({ chord: "Ctrl+=" }); } catch (e) { zoomErr = e.message; }
+  await new Promise((r) => setTimeout(r, 900));
+  const z1 = await readZoom();
+  check("accel Ctrl+= → zoom in", !zoomErr && !!z0 && z1 !== z0, zoomErr || `zoom ${z0}→${z1}`);
+  try { await uiKey({ chord: "Ctrl+0" }); } catch (e) { zoomErr = e.message; }
+  await new Promise((r) => setTimeout(r, 900));
+  const z2 = await readZoom();
+  check("accel Ctrl+0 → zoom reset", !zoomErr && !!z0 && z2 === z0, zoomErr || `zoom ${z0}→${z2}`);
+  try { await uiKey({ chord: "Ctrl+-" }); } catch (e) { zoomErr = e.message; }
+  await new Promise((r) => setTimeout(r, 900));
+  const z3 = await readZoom();
+  check("accel Ctrl+- → zoom out", !zoomErr && !!z0 && z3 !== z0, zoomErr || `zoom ${z0}→${z3}`);
+  try { await uiKey({ chord: "Ctrl+0" }); } catch (e) { /* restaurar: mejor esfuerzo */ }
+  await new Promise((r) => setTimeout(r, 700));
+
+  // Ctrl+, → diálogo NATIVO de Preferencias (nueva página CDP) → detectar y cerrar
+  const pageUrls = async () => (await CdpClient.listTargets(9333))
+    .filter((t) => t.type === "page")
+    .map((t) => ({ url: t.webSocketDebuggerUrl || "", title: t.title || "" }));
+  const beforeDlg = await pageUrls();
+  let prefErr = null;
+  try { await uiKey({ chord: "Ctrl+," }); } catch (e) { prefErr = e.message; }
+  await new Promise((r) => setTimeout(r, 1500));
+  const duringDlg = await pageUrls();
+  const dlg = duringDlg.find((p) => /preference|preferencia/i.test(p.title))
+    || duringDlg.find((p) => !beforeDlg.some((b) => b.url === p.url));
+  check("accel Ctrl+, → Preferences dialog", !prefErr && !!dlg, prefErr || `pages ${beforeDlg.length}→${duringDlg.length} dlg='${dlg ? dlg.title : ""}'`);
+  if (dlg && dlg.url) {
+    try {
+      const c = new CdpClient();
+      await c.connect(dlg.url);
+      await c.send("Runtime.enable");
+      await c.send("Runtime.evaluate", { expression: "window.close()", returnByValue: true });
+      c.close();
+      await new Promise((r) => setTimeout(r, 900));
+      const afterDlg = await pageUrls();
+      check("preferences dialog closed", afterDlg.length <= beforeDlg.length, `pages ${duringDlg.length}→${afterDlg.length}`);
+    } catch (e) {
+      check("preferences dialog closed", false, e.message);
+    }
+  }
+
+  // W5: preferencias — round-trip de themeId por la API REAL del editor
+  // (window.API.settings → ipc settings-set/set → electron-settings «Settings.json»
+  // en %APPDATA%\GB Studio). Se restaura el valor original siempre.
+  const prefRes = await uiEval({
+    expression: `(async () => {
+      const api = window.API && window.API.settings;
+      if (!api || !api.get || !api.set) return JSON.stringify({ error: 'API.settings no disponible' });
+      const cycle = async (key, target) => {
+        const before = await api.get(key);
+        await api.set(key, target);
+        const after = await api.get(key);
+        if (before === undefined || before === null) { if (api.delete) await api.delete(key); }
+        else { await api.set(key, before); }
+        const restored = await api.get(key);
+        const sameRestored = (before === undefined || before === null)
+          ? (restored === undefined || restored === null || restored === '')
+          : restored === before;
+        return { before, after, restored, ok: after === target && sameRestored };
+      };
+      const theme = await cycle('themeId', 'dark');
+      const curLocale = await api.get('locale');
+      const locale = await cycle('locale', curLocale === 'en' ? 'es' : 'en');
+      return JSON.stringify({ theme, locale, ok: theme.ok && locale.ok });
+    })()`,
+    awaitPromise: true,
+  });
+  let pref = { error: "no eval" };
+  try { pref = JSON.parse(prefRes.ok ? prefRes.value : '{"error":"eval failed"}'); } catch { pref = { error: "json" }; }
+  check(
+    "prefs round-trip (API.settings themeId+locale)",
+    !pref.error && pref.ok === true,
+    prefRes.ok ? JSON.stringify(pref) : String(prefRes.error),
+  );
 } catch (e) {
   check("ui", false, e.message);
 } finally {

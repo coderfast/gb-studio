@@ -324,6 +324,9 @@ third-party tools (CLI source, REA, side-by-side Node, registration in
 `.mimocode/mimocode.json`, end-to-end verification, troubleshooting and the T1–T9
 history).
 
+- **Tool count:** the MCP currently exposes **35 tools** (authoritative list:
+  `AI/gbs-mcp/README.md` §Exposed tools; asserted by `protocoltest` on every change).
+
 - Read it **before** installing, reinstalling or updating any component; do not
   re-derive versions or steps on your own.
 - **Registering the MCP with the AI** for the **in-app** server (`mcp-server on`)

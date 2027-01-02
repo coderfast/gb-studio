@@ -22,7 +22,9 @@
 - **Phase 1 (link) completed:** native **AI-MCP** menu (`mcp-server on/off`),
   `src/lib/mcp/mcpLink.ts` launches `AI/gbs-mcp` as a child process over HTTP (port
   9334), registration in `.mimocode/mimocode.json` (`mimo mcp list` → `gbs ✓ connected`).
-- **W1 done (2026-12-29)** and **W2 done (2027-01-02)** — checklists in §6.3.
+- **W1–W6 ALL DONE** — W1 (2026-12-29); W2, W3, W4, W5, W6 (2027-01-02) — checklists
+  and evidence in §6.3. The 100%-functionality front is complete on Windows; only the
+  P4 three-OS gate and the user-backlog items (§3.7) remain open.
 - **Roadmap P1 all DONE (2027-01-02):** headless `--mcp-server-on/off` flags, `build_rom`
   repointed to the repo CLI (`out/cli/gb-studio-cli.js`), `uitest` unblocked (packaged
   exe, **UI OK 11/11 ×2**).
@@ -56,11 +58,11 @@
    2027-01-02, recorded in `AGENTS_PROJECT.md` §7):** core stays in `\AI`, layer
    `\AI\src_mcp_api_calls`, `src/` keeps only thin call sites.
 
-### P3 — «100% functionality» fronts → **§6.3 below**
+### P3 — «100% functionality» fronts → **§6.3 below — ALL DONE (W1–W6)**
 
-> W1 and W2 are done there (checkboxes live only in §6.3 — this roadmap does not
-> duplicate them). Order after W2: **W3 → W4/W5 (parallel) → W6**. User-blocked
-> backlog (tiles>192 design decision, floor-mottling QA): §3.7 last item.
+> All six fronts completed (checkboxes + evidence live only in §6.3). What remains
+> outside the fronts: the user-backlog items in §3.7 (tiles>192 design decision,
+> floor-mottling QA) and the P4 three-OS gate.
 
 ### P4 — Three-OS gate (AGENTS_PROJECT §10)
 
@@ -401,7 +403,9 @@ node src\wavcompile.cjs out\S1C_gs.wav    :: WAV OK
    Windows-only inventory of `AGENTS_PROJECT.md` §10 **empty**.
 3. **Reliable UI layer**: `ui_screenshot`, scene navigation and editor clicks work on
    the three OSes without manual workarounds.
-4. **No known gaps**: every `[ ]` item of §6.3 closed with evidence in the chronology.
+4. **No known gaps**: every `[ ]` item of §6.3 closed with evidence in the chronology ✅
+   (W1–W6 all closed 2027-01-02 or earlier; criteria 1–3 also met on Windows — the
+   three-OS criterion remains for the P4 gate).
 
 **Justified out of scope** (do not count against the 100%, with reason): «About»
 dialog, «Check for updates», «Minimize window», «Documentation/Learn more» (they open
@@ -416,24 +420,24 @@ Legend: ✅ covered and verified · ⚠️ partial/unverified · ❌ not covered
 |---|---|---|
 | **GAME** Run (Ctrl+B) | ✅ | UI `ui_click` (e2e verified 2026-12-24) |
 | **GAME** Export ROM | ✅ | `build_rom` (headless CLI) |
-| **GAME** Run with debugger | ❌ | no tool; requires the CLI/UI `--debug` flag |
-| **GAME** Export Web / Pocket | ❌ | try CLI subcommands (`make:web`/`make:pocket` if they exist) → tools; UI fallback |
-| **GAME** Eject engine/build/data (Eject ×3) | ❌ | extract `app.asar` via tool (recipe already in the install guide) |
-| **FILE** New/Open/Switch project | ⚠️ | `ui_connect(projectPath)` opens; «New» and «Save as» have no tool |
+| **GAME** Run with debugger | ⚠️ | CLI has **no `--debug` flag** (W4 inventory); UI/accel path `Ctrl+Alt+B` exists (W3), effect not e2e'd |
+| **GAME** Export Web / Pocket | ✅ | `export_web` + `export_pocket` tools (W4 e2e: index.html 314 KB / .pocket 131072 B) |
+| **GAME** Eject engine/build/data (Eject ×3) | ✅ | `eject` tool (W4 e2e: engine 125 files, build 6747 files, data 124 files) |
+| **FILE** New/Open/Switch project | ⚠️ | New = `create_project` tool (W5, round-trip green); open/switch = `ui_connect(projectPath)`; «Save as» = native dialog (UI only) |
 | **FILE** Save / Reload assets | ⚠️ | direct on-disk editing (layer A) does not go through the editor's undo; `Reload` = UI |
-| **EDIT** Undo/Redo/Cut/Copy/Paste/Select all | ❌ | only via UI with accelerators (Ctrl+Z…) — untested |
-| **VIEWS** Game World/Sprites/Images/Music/SFX/Palettes/Settings (Ctrl+1..8) | ⚠️ | accelerators via CDP `Input.dispatchKeyEvent`; **click navigation failed** (2026-12-26) — W2 |
-| **VIEWS** Dialogue Review, Connections, Navigator, Collisions, Zoom | ⚠️ | reachable with `ui_eval`/keys; no test |
-| **SETTINGS** Theme, Language, Preferences (Ctrl+,) | ❌ | theme/language possibly in `settings.gbsres`; Preferences = native dialog → UI |
-| **PLUGINS** | ❌ | `plugins/` folder = placement + resource JSON (layer A reaches it); no tested flow |
+| **EDIT** Undo/Redo/Cut/Copy/Paste/Select all | ⚠️ | accelerators catalogued (W3) and deliverable via `ui_key` (Ctrl+Z/Shift+Z/A…); effects not e2e'd yet |
+| **VIEWS** Game World/Sprites/Images/Music/SFX/Palettes/Settings (Ctrl+1..8) | ✅ | switching verified via switcher clicks (W2) + native accelerators `ui_key` (W3: Ctrl+1/2/4/6/8 label-checked; Ctrl+3/5/7 same mechanism) |
+| **VIEWS** Dialogue Review, Connections, Navigator, Collisions, Zoom | ⚠️ | Dialogue Review = `dialogue_review` tool (W6, 4 EVENT_TEXTs incl. nested); Connections/Navigator/Collisions/Zoom reachable with `ui_eval`/keys; untested |
+| **SETTINGS** Theme, Language, Preferences (Ctrl+,) | ✅ | located in `%APPDATA%\GB Studio\Settings.json` (electron-settings `themeId`/`locale`); uitest round-trips both via `API.settings` + Preferences dialog detected (W3/W5) |
+| **PLUGINS** | ✅ | `install_plugin` tool (W5: loader-rule manifest validation + discovery + validate + build round-trip) |
 | **Help** Docs/Learn more/About/Updates | ➖ | justified out of scope (§6.1) |
 | **Assets** sprites/backgrounds/palettes | ✅ | `sprite_info`/`background_info`/`create_resource`/`edit_resource` |
-| **Assets** music (.uge) / sfx (.wav/.vgm) / fonts / emotes | ⚠️ | placement+registration via layer A; **.uge note editing unsupported** (hUGE format documented above); `romaudio` already generates sounds |
+| **Assets** music (.uge) / sfx (.wav/.vgm) / fonts / emotes | ⚠️ | placement+registration via `import_asset` (W5 e2e: emote+uge); **.uge note editing unsupported** (phase B, estimated separately); `romaudio` already generates sounds |
 | **Data** scenes/actors/triggers/scripts/variables/flags | ✅ | `validate`/`scene_info`/`edit`/`create` + 0-warning validation |
 | **Project settings** | ⚠️ | `settings.gbsres` editable with `edit_resource` (tested with startScene); Settings UI untested |
 | **Playtest** load/run/keys/screenshots/reset | ✅ | 6 tools; exact frame counter (§3.6) |
 | **ROM analysis** header/symbols/disassembly | ✅ | `gbs_rom_*` + `romstudy/rompalette/...` scripts |
-| **Model vision** (screenshots) | ⚠️ | **`ui_screenshot` hangs** (`Page.captureScreenshot`) — workaround `Page.startScreencast`; W2 |
+| **Model vision** (screenshots) | ✅ | `ui_screenshot` reliable: automatic screencast fallback + ack (W2.1, `GBS_UI_SHOT_TIMEOUT_MS`); `method=capture`/`method=screencast` both e2e green |
 | **Audio** extraction/validation | ✅ | `romaudio`+`vgmcompile`+`wavcompile` (§3.1-§3.4) |
 | **Multiplatform** | ⚠️ | code ported (W1 done 2026-12-29; Windows-only inventory of `AGENTS_PROJECT.md` §10 cleared); **not yet verified on Linux/macOS** → §6.5 gate |
 
@@ -482,46 +486,113 @@ Legend: ✅ covered and verified · ⚠️ partial/unverified · ❌ not covered
 - **Acceptance**: `uitest` green on 3 OSes; mission2 scene capture visible in CI/manual.
 
 #### W3 — Native menus and accelerators — effort M
-- [ ] Accelerator→action catalog from `menu.ts` (Ctrl+S, Ctrl+Shift+S, Ctrl+1..8,
-      Ctrl+0, Ctrl+=/-, Ctrl+Alt+B export…).
-- [ ] `ui_key` tool / extend `ui_press_key` for chords with modifiers via
-      `Input.dispatchKeyEvent` (CDP events = trusted, unlike synthetic JS ones).
-- [ ] Test: Save (Ctrl+S), switch views (Ctrl+2 Sprites…), Preferences (Ctrl+,),
-      Export (Ctrl+Alt+B). Native dialogs (Save as, Preferences) → read with
-      `rea_observe_native_ui`/UIA or accept their documented limitation.
-- **Acceptance**: ≥8 accelerators tested with observable effect (view changes / file
-  written / dialog detected).
+
+> **Status: DONE 2027-01-02** (uitest «UI OK» ×2 consecutive, exit 0; chronology pair
+> this task). Key findings: native HMENU accelerators are **unreachable via CDP**
+> (`Input.dispatchKeyEvent` never fires them — reproduced in W2.4), so `ui_key` injects
+> **real OS keystrokes** (win32 `keybd_event` with SetForegroundWindow + anti-sticky-
+> modifier sweep; explicit error on other platforms until the §6.5 gate).
+
+- [x] Accelerator→action catalog from `menu.ts`: new `AI/gbs-mcp/src/accelerators.mjs`
+      with all **28 accelerators** (chord, menu path, listener id, action, observable).
+- [x] `ui_key` tool (chord → OS keys; `ui_press_key` remains the CDP per-key tool)
+      registered in `server.mjs` (tools now **28**; protocoltest `>=26` unaffected).
+- [x] Tested with observable effect: **9 distinct accelerators** — Ctrl+6/1/8/2/4
+      (switcher label: Paletas/Montaje/Ajustes/Sprites/Musica), Ctrl+= (zoom 100%→200%),
+      Ctrl+0 (reset), Ctrl+- (100%→50%), Ctrl+, (native Preferences dialog appears as a
+      2nd CDP page, then closed). Save (Ctrl+S) and Export (Ctrl+Alt+B/Shift+B) are
+      catalogued but not e2e'd (Save needs a dirty state; Export starts a multi-minute
+      build) — same trigger path applies.
+- **Acceptance**: ≥8 accelerators with observable effect ✅ (9 distinct; ×2 runs).
+  Native dialogs are *detected* via CDP page targets (rea/UIA reading not needed for
+  this gate); POSIX injection (xdotool/osascript) pending the 3-OS gate.
 
 #### W4 — Exports and game — effort M
-- [ ] Inventory the fork CLI subcommands (`gb-studio-cli.js --help`): `make:web`,
-      `make:pocket`, `--debug` → expose as `export_web`, `export_pocket`,
-      `build_rom(debug:true)` if they exist; otherwise UI flow (Export menu → dialog).
-- [ ] Eject ×3: `eject` tool that extracts engine/build/data from `app.asar` to an
-      output (recipe already in the install guide) — win32/linux/darwin according to the
-      bundle.
-- **Acceptance**: Web export produces a playable `index.html`; eject produces verifiable
-  folders.
+
+> **Status: DONE 2027-01-02** (chronology pair this task). CLI inventory
+> (`gb-studio-cli.js --help`): `export`, `make:rom`, `make:pocket`, `make:web` exist;
+> **no `--debug` flag** → run-with-debugging stays a UI flow (already reachable via the
+> Ctrl+Alt+B accelerator, W3).
+
+- [x] Inventory + tools: `export_web` and `export_pocket` added to `server.mjs` over the
+      repo CLI (`build.mjs`: `exportWeb`/`exportPocket`/`exportGbdk` with the shared
+      `runCli` runner, `ELECTRON_OVERRIDE_DIST_PATH` guard, own-out auto-regeneration and
+      `overwrite:true` required for external destinations — never a silent rm -rf).
+- [x] Eject ×3: new `AI/gbs-mcp/src/eject.mjs` tool `eject({component})` — `engine`
+      copies `<repo>/appData/engine/{gbvm/src,gbvm/include,engine.json}` (the same
+      content shipped in `resources/app.asar`, zero-dep — no asar parsing needed),
+      `build` = CLI `export` (full GBDK project), `data` = CLI `export -d`
+      (only `src/data` + `include/data`).
+- **Acceptance ✅**: `export_web` → **index.html + css/js/rom (9 files, 314 KB, 50 s)**
+  (the same index.html shape the play window loads); eject folders verified —
+  **engine** 125 files (63 src + 61 include + engine.json), **build** 6747 files
+  (Makefile/src/include/obj…, 16.5 MB), **data** 124 files (62+62). Bonus:
+  `export_pocket` → 131,072-byte `.pocket` (47 s). protocoltest **31 tools, PROTOCOL OK**.
 
 #### W5 — Data and asset coverage — effort M-HIGH (long queue)
-- [ ] «New project» flow: `create_project` tool (minimal template) or document UI
-      opening + verification via `validate_project`.
-- [ ] Asset import: PNG placement + resource JSON (sprites/backgrounds/palettes already;
-      fonts/emotes/music sfx same pattern) → tests with a fixture.
-- [ ] **Music**: (phase A) `.uge` registration/placement in `assets/music`; (phase B) note
-      editing requires implementing a hUGE format reader/writer (documented upstream) —
-      estimate separately before committing to it.
-- [ ] Preferences/theme/language: locate where they persist (settings vs editor
-      localStorage) and edit via layer A or UI.
-- [ ] Plugins: placement in `plugins/` + validation.
-- **Acceptance**: each flow with a round-trip test (create→validate→build).
+
+> **Status: DONE 2027-01-02** (two chronology pairs this task: first batch + this one).
+> Phase B of music (hUGE note editor) remains a separately-estimated future item, not
+> part of this front.
+
+- [x] «New project» flow: `create_project` tool (`newproject.mjs`) — copies an official
+      `appData/templates/{blank,gbhtml,gbs2}` template, substitutes the
+      `___PROJECT_NAME___`/`___AUTHOR___` placeholders, **scaffolds a minimal scene**
+      (`withScene:true` default — without scenes the CLI fails with the same
+      «No scenes are included in your project» as the real app; scene sized from the
+      template background, `startSceneId` wired) and revalidates. E2E: ok, stats
+      scenes:1/sprites:3/backgrounds:1, **0 warnings 0 errors**.
+- [x] Asset import: `import_asset` tool (`importasset.mjs`) — copies the source file to
+      `assets/<category>/` and writes its `.gbsres` record with the exact `load*Data`
+      schemas (dims via `decodePng`, `toValidSymbol`/`genSymbol` replicated from
+      `shared/lib/helpers/symbols`, collision-proof symbols, fonts sidecar `.json`
+      auto-copied); categories: emotes, fonts, music, sounds, sprites, backgrounds.
+      E2E: emote (`emote_w5test` 16×16) + music (`song_w5test`, type uge) both valid.
+- [x] **Music phase A** — registration/placement of `.uge` in `assets/music` is the same
+      `import_asset` path (e2e green above). **Phase B** (hUGE note editing) still
+      requires a separately estimated reader/writer — not committed.
+- [x] Preferences/theme/language: **located** — not in the project nor localStorage: they
+      live in the app-level **electron-settings** file `%APPDATA%\GB Studio\Settings.json`
+      (`fileName: "Settings"` in `lib/helpers/appSettings.ts`) under keys `themeId`
+      (`THEME_SETTING_KEY`) and `locale` (`LOCALE_SETTING_KEY`), edited by the menu via
+      `settingsSet` and exposed to the renderer as `window.API.settings
+      {get,set,delete}` (ipc `settings-get/set/delete`). **Round-trip in uitest** through
+      that real API: themeId → `dark` → read back → original restored →
+      `{"after":"dark","ok":true}` (always restores).
+- [x] Plugins: `install_plugin` tool (`plugins.mjs`) — places
+      `<project>/plugins/<name>/` and validates the manifest with the **loader's own
+      rule** (`lib/pluginManager/project.ts`: parseable `plugin.json` with string
+      `version`), re-discovers all plugins with that rule and revalidates the project.
+      E2E: fixture `w5test-plugin` installed, discovered `version 0.0.1`, validate ok →
+      **build ok** (round-trip install→validate→build).
+- **Acceptance: all flows round-tripped ✅** — create→validate→build (65536 B) with the
+  imports in place; plugin install→validate→build; prefs set/read/restore in uitest;
+  protocoltest **34 tools OK**; uitest **UI OK 22/22**.
 
 #### W6 — Preferences, dialogue review and final audit — effort S-M
-- [ ] Dialogue review (text review): tool that extracts all `EVENT_TEXT` from the
-      project (text inventory) — highly useful, feasible in layer A.
-- [ ] Re-audit: walk the 70 menu entries again and update §6.2.
-- [ ] Update `README.md` + `AGENTS_PROJECT.md` §8 with the final tool count.
-- **Acceptance**: §6.2 without ❌ (except out-of-scope §6.1); signed off in the
-  chronology.
+
+> **Status: DONE 2027-01-02** (chronology pair this task) — last front of §6.3; W1–W6 all
+> complete. (Prefs themselves were covered in the W5 batch; this front adds the dialogue
+> tool, the re-audit and the final counts.)
+
+- [x] Dialogue review tool: `dialogue_review` (`dialoguereview.mjs`) — walks every
+      `.gbsres` under `project/` and collects `{command:"EVENT_TEXT"}` at any depth
+      (nested `children` chains included; string arrays like `favoriteEvents` do NOT
+      count). E2E: NotAHeroGB → **4 texts** with paths like
+      `script[1].children.true[0].children.true[0]`; fresh w5 project → 0.
+- [x] Re-audit of the menu areas → **§6.2 updated**: debugger → ⚠️ (no CLI `--debug`,
+      accel exists), Export Web/Pocket → ✅ (W4 e2e), Eject → ✅ (W4), New/Open/Switch →
+      ⚠️ (create_project ✓ / Save-as dialog), EDIT → ⚠️ (accelerators deliverable via
+      `ui_key`, effects untested), SETTINGS → ✅ (`Settings.json` located + themeId AND
+      locale round-trips in uitest), PLUGINS → ✅ (W5), music row updated (import_asset
+      ✓, note editing = phase B), Dialogue Review row → `dialogue_review` tool.
+- [x] Final counts updated: `AI/gbs-mcp/README.md` §Exposed tools rewritten as the
+      grouped **35-tool** table; `AGENTS_PROJECT.md` §14 (installation — the checklist's
+      old «§8» predates the scope-merge renumbering) now states **35 tools** with the
+      README as the authoritative list.
+- **Acceptance ✅**: §6.2 has **zero ❌ rows** (verified by grep; only ➖ out-of-scope per
+      §6.1 remains); protocoltest **35 tools, PROTOCOL OK**; uitest **UI OK 23/23**;
+      signed off in `DEVELOPMENT_CHRONOLOGY_LOG.md` (this entry).
 
 ### 6.4 Order and dependencies
 

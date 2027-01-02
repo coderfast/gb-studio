@@ -23,13 +23,18 @@ AI/
 
 ## Exposed tools
 
-| Tool | What for |
+> **35 tools** (2027-01-02, verified by `protocoltest`): grouped below — the live list is
+> whatever `tools/list` returns.
+
+| Group | Tools |
 |---|---|
-| `validate_project` | JSON, broken ids/refs, RLE collisions, triggers, missing PNGs |
-| `scene_info` | scene: decoded collisions, palette slots, actors, triggers |
-| `background_info` | GBS indices, colors, unique tiles (VRAM risk), posterization |
-| `sprite_info` | Light/Mid/Dark colors + scaled preview with in-game palette |
-| `playtest_load/run/press/screenshot/status/reset` | headless emulator: load ROM, frames, keys, screenshots |
+| Validation | `validate_project`, `scene_info`, `background_info`, `sprite_info` |
+| Editing & structure | `edit_resource`, `write_rle_field`, `create_resource`, `create_project`, `import_asset`, `install_plugin` |
+| Build & export | `build_rom`, `build_status`, `export_web`, `export_pocket`, `eject` |
+| Dialogue | `dialogue_review` (inventory of every `EVENT_TEXT`) |
+| Playtest (headless emulator) | `playtest_load`, `playtest_run`, `playtest_press`, `playtest_screenshot`, `playtest_status`, `playtest_reset` |
+| GB Studio UI (CDP) | `ui_connect`, `ui_status`, `ui_screenshot` (screencast fallback), `ui_eval`, `ui_click`, `ui_click_at` (trusted coords), `ui_press_key`, `ui_key` (native accelerators), `ui_find_controls`, `ui_close` |
+| ROM analysis | `gbs_rom_header`, `gbs_rom_symbols`, `gbs_disasm` |
 
 ## Manual usage
 

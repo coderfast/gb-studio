@@ -156,3 +156,109 @@ export async function buildRom({ projectDir, outputDir, timeoutMs = 300000 } = {
     tail: lines.slice(-15)
   };
 }
+
+// --- W4: exportaciones sobre el CLI del repo (make:web / make:pocket / export) ---
+// Inventario de `gb-studio-cli --help` (2027-01-02): make:web y make:pocket EXISTEN;
+// NO existe flag --debug → «run with debugging» sólo por UI (Ctrl+Alt+B / menú).
+
+function projectFileOf(projectDir) {
+  if (!projectDir) throw new Error("projectDir requerido");
+  const f = path.resolve(projectDir, "project.gbsproj");
+  if (!fs.existsSync(f)) throw new Error(`no es un proyecto GB Studio: ${projectDir}`);
+  return f;
+}
+
+async function runCli(args, timeoutMs) {
+  ensureCliWindowsPatch();
+  const st = cliStatus();
+  if (!st.cliExists) {
+    throw new Error(`CLI no encontrado en ${st.cli}. Ejecuta en la raíz del repo: corepack yarn make:cli`);
+  }
+  fs.mkdirSync(MCP_OUT, { recursive: true });
+  const env = { ...process.env, ELECTRON_OVERRIDE_DIST_PATH: path.join(MCP_OUT, "_electron_stub") };
+  const t0 = Date.now();
+  const r = await run(st.cli, args, { cwd: path.dirname(st.cli), timeoutMs, env });
+  const lines = ((r.out || "") + "\n" + (r.err || "")).trim().split(/\r?\n/).filter(Boolean);
+  return { code: r.code, durationMs: Date.now() - t0, lines };
+}
+
+function countFiles(dir) {
+  let n = 0, bytes = 0;
+  const walk = (d) => {
+    if (!fs.existsSync(d)) return;
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else { n++; bytes += fs.statSync(p).size; }
+    }
+  };
+  walk(dir);
+  return { files: n, bytes };
+}
+
+// Destino: por defecto siempre dentro de MCP_OUT (carpeta propia → auto-regenera);
+// un outputDir EXTERNO exige overwrite:true (nunca rm -rf arbitrario en silencio).
+function resolveDest(outputDir, fallback, { overwrite = false, expectDir = true } = {}) {
+  if (!outputDir) {
+    fs.rmSync(fallback, { recursive: true, force: true });
+    if (expectDir) fs.mkdirSync(fallback, { recursive: true });
+    return fallback;
+  }
+  const dest = path.resolve(outputDir);
+  if (fs.existsSync(dest)) {
+    if (!overwrite) throw new Error(`el destino ya existe: ${dest} (pasa overwrite:true para regenerarlo)`);
+    fs.rmSync(dest, { recursive: true, force: true });
+  }
+  if (expectDir) fs.mkdirSync(dest, { recursive: true });
+  return dest;
+}
+
+// make:web → carpeta de salida con index.html jugable (aceptación de W4).
+export async function exportWeb({ projectDir, outputDir, timeoutMs = 300000, overwrite = false } = {}) {
+  const pf = projectFileOf(projectDir);
+  const dest = resolveDest(outputDir, path.join(MCP_OUT, "web"), { overwrite });
+  const { code, durationMs, lines } = await runCli(["make:web", pf, dest, "-v"], timeoutMs);
+  const index = path.join(dest, "index.html");
+  const ok = code === 0 && fs.existsSync(index) && fs.statSync(index).size > 0;
+  const stats = countFiles(dest);
+  return {
+    ok, code, durationMs, dest, index: ok ? index : undefined,
+    files: stats.files, bytes: stats.bytes,
+    error: ok ? undefined : code !== 0 ? `CLI exit code ${code}` : "no se generó index.html",
+    warnings: lines.filter(l => /warn|error|fail/i.test(l)).slice(0, 15),
+    tail: lines.slice(-20),
+  };
+}
+
+// make:pocket → destino = FICHERO (el CLI hace copy(romTmp, destination)).
+export async function exportPocket({ projectDir, outputDir, timeoutMs = 300000, overwrite = false } = {}) {
+  const pf = projectFileOf(projectDir);
+  const dest = resolveDest(outputDir, path.join(MCP_OUT, "export.pocket"), { overwrite, expectDir: false });
+  const { code, durationMs, lines } = await runCli(["make:pocket", pf, dest, "-v"], timeoutMs);
+  const ok = code === 0 && fs.existsSync(dest) && fs.statSync(dest).size > 0;
+  return {
+    ok, code, durationMs, dest,
+    bytes: ok ? fs.statSync(dest).size : 0,
+    error: ok ? undefined : code !== 0 ? `CLI exit code ${code}` : "no se generó el .pocket",
+    warnings: lines.filter(l => /warn|error|fail/i.test(l)).slice(0, 15),
+    tail: lines.slice(-20),
+  };
+}
+
+// export (full = GBDK project con engine+data; onlyData = sólo src/data + include/data)
+export async function exportGbdk({ projectDir, outputDir, onlyData = false, timeoutMs = 300000, overwrite = false } = {}) {
+  const pf = projectFileOf(projectDir);
+  const dest = resolveDest(outputDir, path.join(MCP_OUT, onlyData ? "data" : "gbdk_project"), { overwrite });
+  const args = ["export", pf, dest, ...(onlyData ? ["-d"] : []), "-v"];
+  const { code, durationMs, lines } = await runCli(args, timeoutMs);
+  const stats = countFiles(dest);
+  const marker = onlyData ? path.join(dest, "src", "data") : path.join(dest, "src");
+  const ok = code === 0 && fs.existsSync(marker) && stats.files > 0;
+  return {
+    ok, code, durationMs, dest, onlyData,
+    files: stats.files, bytes: stats.bytes,
+    error: ok ? undefined : code !== 0 ? `CLI exit code ${code}` : `no se generó ${path.relative(dest, marker)}`,
+    warnings: lines.filter(l => /warn|error|fail/i.test(l)).slice(0, 15),
+    tail: lines.slice(-20),
+  };
+}
