@@ -1,6 +1,6 @@
 # GB Studio
 <p align="center">
-  <img src="DOCS/project_image.jpeg" alt="GB Studio with MCP — the GitHub project connected to AI agents through the Model Context Protocol" width="600">
+  <img src="DOCS/project_image_rounded.png" alt="GB Studio with MCP — the GitHub project connected to AI agents through the Model Context Protocol" width="600">
 </p>
 
 Copyright (c) 2019-2026 Chris Maltby, released under the [MIT license](https://opensource.org/licenses/MIT).
