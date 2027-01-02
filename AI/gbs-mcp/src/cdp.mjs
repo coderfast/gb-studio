@@ -2,7 +2,25 @@
 // Compatible con el puerto remoto de depuración de Electron (--remote-debugging-port).
 
 export class CdpClient {
-  constructor() { this.ws = null; this.id = 0; this.pending = new Map(); this.closed = false; }
+  constructor() {
+    this.ws = null;
+    this.id = 0;
+    this.pending = new Map();
+    this.closed = false;
+    // Suscriptores de eventos CDP (msg.method), p. ej. Page.screencastFrame.
+    this.eventHandlers = new Map();
+  }
+
+  // on(method, fn) -> devuelve una función de baja. Los eventos no tienen id de respuesta.
+  on(method, fn) {
+    if (!this.eventHandlers.has(method)) this.eventHandlers.set(method, new Set());
+    this.eventHandlers.get(method).add(fn);
+    return () => this.off(method, fn);
+  }
+
+  off(method, fn) {
+    this.eventHandlers.get(method)?.delete(fn);
+  }
 
   static async listTargets(port) {
     const res = await fetch(`http://127.0.0.1:${port}/json/list`);
@@ -27,6 +45,15 @@ export class CdpClient {
       this.ws.onclose = () => { this.closed = true; for (const p of this.pending.values()) p.reject(new Error("CDP cerrado")); this.pending.clear(); };
       this.ws.onmessage = (ev) => {
         let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+        if (msg.method) {
+          const handlers = this.eventHandlers.get(msg.method);
+          if (handlers) {
+            for (const fn of [...handlers]) {
+              try { fn(msg.params); } catch { /* un manejador roto no rompe el resto */ }
+            }
+          }
+          return;
+        }
         if (msg.id != null && this.pending.has(msg.id)) {
           const { resolve: r, reject: j } = this.pending.get(msg.id);
           this.pending.delete(msg.id);

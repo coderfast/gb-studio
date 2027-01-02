@@ -32,7 +32,13 @@ export function validateProject(projectDir) {
   if (!fs.existsSync(projFile)) return { ok: false, errors: [`${projFile} not found`], warnings: [], stats: {} };
 
   const projectDirAbs = path.join(projectDir, "project");
-  const files = walk(projectDirAbs).filter(f => /\.(gbsres|gbsproj)$/.test(f));
+  // Layout 4.3.3: los recursos de assets viven JUNTO al PNG como `<png>.gbsres`
+  // (la app empaquetada migra desde la ubicación clásica project/<tipo>/ al abrir+guardar).
+  // Se escanean ambas raíces para seguir soportando también el layout clásico.
+  const files = [
+    ...walk(projectDirAbs),
+    ...walk(path.join(projectDir, "assets")),
+  ].filter(f => /\.(gbsres|gbsproj)$/.test(f));
   const parsed = new Map();
   for (const f of files) {
     const r = readJson(f);
@@ -248,9 +254,15 @@ export function sceneInfo(projectDir, nameOrId) {
 
 function backgroundsIndex(projectDir) {
   const m = new Map();
-  for (const f of walk(path.join(projectDir, "project", "backgrounds"))) {
-    const r = readJson(f);
-    if (r.ok && r.json.id) m.set(r.json.id, f);
+  const roots = [
+    path.join(projectDir, "project", "backgrounds"), // layout clásico
+    path.join(projectDir, "assets", "backgrounds"),  // layout 4.3.3 (<png>.gbsres junto al PNG)
+  ];
+  for (const root of roots) {
+    for (const f of walk(root)) {
+      const r = readJson(f);
+      if (r.ok && r.json.id) m.set(r.json.id, f);
+    }
   }
   return m;
 }

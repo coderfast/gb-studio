@@ -26,6 +26,7 @@ import menu, {
   setMenuItemChecked,
 } from "./menu";
 import { isMcpLinkRunning, startMcpLink, stopMcpLink } from "lib/mcp/mcpLink";
+import { parseMcpServerFlag, stripMcpServerFlagArgs } from "lib/mcp/mcpFlags";
 import { checkForUpdate } from "lib/helpers/updateChecker";
 import switchLanguageDialog from "lib/electron/dialog/switchLanguageDialog";
 import installExtension, {
@@ -817,6 +818,29 @@ protocol.registerSchemesAsPrivileged([
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
+const mcpCliFlag = parseMcpServerFlag(process.argv);
+const headlessMcpMode = mcpCliFlag === "on";
+
+// Shared by the AI-MCP menu toggle and the headless --mcp-server-on launch.
+const startMcpServerInApp = async (): Promise<void> => {
+  if (isMcpLinkRunning()) {
+    return;
+  }
+  await startMcpLink({
+    onExit: () => {
+      setMenuItemChecked("mcpServerOn", false);
+      setMenuItemChecked("mcpServerOff", true);
+      if (headlessMcpMode) {
+        console.error("AI-MCP: server exited unexpectedly");
+        process.exitCode = 1;
+        app.quit();
+      }
+    },
+  });
+  setMenuItemChecked("mcpServerOn", true);
+  setMenuItemChecked("mcpServerOff", false);
+};
+
 app.on("ready", async () => {
   await initElectronL10N();
 
@@ -833,13 +857,26 @@ app.on("ready", async () => {
     // await installExtension(REDUX_DEVTOOLS);
   }
 
-  const lastArg = process.argv[process.argv.length - 1];
+  const argvWithoutMcpFlags = stripMcpServerFlagArgs(process.argv);
+  const lastArg = argvWithoutMcpFlags[argvWithoutMcpFlags.length - 1];
 
   // eslint-disable-next-line global-require
   if (require("electron-squirrel-startup")) {
     app.quit();
+  } else if (headlessMcpMode) {
+    // --mcp-server-on: headless launch (no windows) with the AI-MCP server active
+    try {
+      await startMcpServerInApp();
+    } catch (error) {
+      console.error(
+        "AI-MCP:",
+        error instanceof Error ? error.message : String(error),
+      );
+      process.exitCode = 1;
+      app.quit();
+    }
   } else if (
-    process.argv.length >= 2 &&
+    argvWithoutMcpFlags.length >= 2 &&
     lastArg &&
     lastArg !== "." &&
     !lastArg.startsWith("-")
@@ -908,6 +945,11 @@ app.on("open-file", async (_e, projectPath) => {
 
 // Quit when all windows are closed.
 app.on("window-all-closed", () => {
+  if (headlessMcpMode) {
+    // Headless mode: no windows are ever created; keep the process alive
+    // so the AI-MCP server keeps serving until the link exits or the app quits.
+    return;
+  }
   // On OS X it is common for applications and their menu bar
   // to stay active until the user quits explicitly with Cmd + Q
   if (process.platform !== "darwin") {
@@ -924,6 +966,9 @@ app.on("will-quit", () => {
 app.on("activate", () => {
   // On OS X it's common to re-create a window in the app when the
   // dock icon is clicked and there are no other windows open.
+  if (headlessMcpMode) {
+    return;
+  }
   if (splashWindow === null && projectWindow === null) {
     createSplash();
   }
@@ -2579,18 +2624,8 @@ menu.on("updateEmulatorMuted", async (value) => {
 });
 
 menu.on("mcpServerOn", async () => {
-  if (isMcpLinkRunning()) {
-    return;
-  }
   try {
-    await startMcpLink({
-      onExit: () => {
-        setMenuItemChecked("mcpServerOn", false);
-        setMenuItemChecked("mcpServerOff", true);
-      },
-    });
-    setMenuItemChecked("mcpServerOn", true);
-    setMenuItemChecked("mcpServerOff", false);
+    await startMcpServerInApp();
   } catch (error) {
     dialog.showErrorBox(
       "AI-MCP",

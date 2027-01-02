@@ -12,7 +12,7 @@ import { editResource, writeRleField, createResource } from "./edit.mjs";
 import { buildRom, cliStatus } from "./build.mjs";
 import { parseHeader, parseSym } from "./gbrom.mjs";
 import { disasm, formatLines } from "./sm83.mjs";
-import { uiConnect, uiStatus, uiScreenshot, uiEval, uiClick, uiPressKey, uiFindControls, uiClose } from "./uicontrol.mjs";
+import { uiConnect, uiStatus, uiScreenshot, uiEval, uiClick, uiClickAt, uiPressKey, uiFindControls, uiClose } from "./uicontrol.mjs";
 import { GbSession } from "./emulator.mjs";
 import { encodePng } from "./png.mjs";
 
@@ -106,7 +106,7 @@ const TOOLS = [
   },
   {
     name: "build_rom",
-    description: "Compila el proyecto a ROM (.gb/.gbc) con el CLI headless de GB Studio (fuente en AI/tools/gb-studio). Copia la ROM resultante a out/game.gb para playtest. Devuelve ok, duración, warnings y tail del log.",
+    description: "Compila el proyecto a ROM (.gb/.gbc) con el CLI headless de GB Studio (CLI de este repo: out/cli/gb-studio-cli.js). Copia la ROM resultante a out/game.gb para playtest. Devuelve ok, duración, warnings y tail del log.",
     inputSchema: { type: "object", properties: {
       projectDir: { type: "string", description: `Default: ${DEFAULT_PROJECT}` },
       outputDir: { type: "string", description: "Carpeta de salida (default <project>/build)" },
@@ -131,7 +131,7 @@ const TOOLS = [
   { name: "ui_status", description: "Estado de la conexión CDP con GB Studio.", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
   {
     name: "ui_screenshot",
-    description: "Captura la ventana de GB Studio a PNG en out/.",
+    description: "Captura la ventana de GB Studio a PNG en out/. Si Page.captureScreenshot excede el timeout (GBS_UI_SHOT_TIMEOUT_MS, 8000 ms) cae automáticamente a un frame de Page.startScreencast; el resultado indica method=capture|screencast.",
     inputSchema: { type: "object", properties: { name: { type: "string" }, format: { type: "string", enum: ["png", "jpeg"] } }, additionalProperties: false }
   },
   {
@@ -143,6 +143,11 @@ const TOOLS = [
     name: "ui_click",
     description: "Hace click en un elemento por CSS selector dentro del editor.",
     inputSchema: { type: "object", properties: { selector: { type: "string" } }, required: ["selector"], additionalProperties: false }
+  },
+  {
+    name: "ui_click_at",
+    description: "Click 'trusted' por coordenadas de viewport (x,y) vía CDP Input.dispatchMouseEvent — necesario para elementos con handlers que ignoran el click sintético (isTrusted=false), p.ej. la lista de escenas.",
+    inputSchema: { type: "object", properties: { x: { type: "number" }, y: { type: "number" } }, required: ["x", "y"], additionalProperties: false }
   },
   {
     name: "ui_press_key",
@@ -234,6 +239,7 @@ async function callTool(name, args = {}) {
     case "ui_screenshot": return ok(await uiScreenshot(args));
     case "ui_eval": return ok(await uiEval(args));
     case "ui_click": return ok(await uiClick(args));
+    case "ui_click_at": return ok(await uiClickAt(args));
     case "ui_press_key": return ok(await uiPressKey(args));
     case "ui_find_controls": return ok(await uiFindControls(args));
     case "ui_close": return ok(uiClose());

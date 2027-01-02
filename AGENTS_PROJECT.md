@@ -18,7 +18,9 @@
 > `<GBS_ROOT>`, relative paths or environment variables (`GBS_PROJECT`, `GBS_CLI`).
 >
 > Use the `.\DEV_TEMP` folder for temporary developments of test scripts or anything
-> temporary — it is your temporary folder, use only this one.
+> temporary — it is your temporary folder, use only this one. **You may delete files
+> inside `.\DEV_TEMP` freely whenever needed (and only there); for any other location,
+> ask the user before deleting.**
 > Use `.\PLANS` to write the plans you write: use markdown files and put their name in
 > uppercase and the extension in lowercase.
 
@@ -70,6 +72,8 @@ yarn start:cli        # builds and runs the CLI
 ```
 <repo>/
 ├── AGENTS.md / AGENTS_PROJECT.md      # generic + this file (both scopes)
+├── PLANS/                             # plans: uppercase name, lowercase extension
+├── DEV_TEMP/                          # temporary work — deletable freely (only here)
 ├── package.json                        # build scripts (§3)
 ├── forge.config.js                     # Electron Forge (per-platform makers)
 ├── buildTools/                         # per-platform toolchain (win32-x64, win32-ia32,
@@ -154,7 +158,7 @@ The menu entry is added in `src/apps/gb-studio/menu.ts` (Electron native menu; s
 and the server lifecycle lives in the app's main process. The
 MCP protocol and the tool catalog are inherited from the legacy `AI/gbs-mcp/`; the
 transport the AI uses to connect to the running server and its registration are defined
-in the implementation and recorded in `PLANS/PLAN_DEVS.md`.
+in the implementation and recorded in `PLANS/PLAN_DEVELOPMENT.md`.
 
 **Two-phase integration strategy (user directive):** everything related to Artificial
 Intelligence relative to the code lives in `AI/`, and the MCP `AI/gbs-mcp/` is already
@@ -170,6 +174,11 @@ underway (26 tools, suite green). So progress happens like this:
    app code** (move/port its logic into `src/` and have the menu manage it
    in-process). Until that phase, **the server is not rewritten from scratch** nor are
    its tools duplicated: the existing one is linked.
+   **Interpretation (user decision, 2027-01-02):** Phase 2 follows the §6 three-part
+   invariant — the MCP core **stays in `\AI`**, the API-call implementation layer lives
+   in `\AI\src_mcp_api_calls`, and `src/` keeps **only thin call sites**; the menu
+   manages the server without a child process. Do **not** move the server core into
+   `src/` (the original wording above does not override §6).
 
 **Added scope: CLI mode without GUI (user directive):** be able to launch the app
 **without a graphical interface** through command-line arguments equivalent to the menu
@@ -181,9 +190,12 @@ toggles:
   (explicit off state; by default the app's normal behavior).
 
 Future goal: the app works as a **command line controlled by the MCP** (full no-GUI
-workflow, operated by the AI through the server). **Pending implementation** — when
-implementing it, log start/completion in `DEVELOPMENT_CHRONOLOGY_LOG.md` and update
-this paragraph.
+workflow, operated by the AI through the server). **The two flags are implemented
+(2027-01-02):** `--mcp-server-on` launches GB Studio headless (no splash/project
+windows) and starts the link from `src/apps/gb-studio/main.ts` (flag parsing in
+`src/lib/mcp/mcpFlags.ts`, unit tests included); `--mcp-server-off`/absent keeps the
+normal app behavior (flag args are stripped before the project-path argv handling).
+The broader no-GUI workflow goal is still pending.
 
 Hard requirements: **works on Windows, Linux and macOS** (user directive
 2026-12-24). The app is already **Electron/Node** (repo root: Node `>=24.16 <25`), so
@@ -254,8 +266,8 @@ Rules when writing code (legacy and new alike):
 ├── AGENTS_PROJECT_AI_TOOLS_INSTALL.md   # canonical AI-tools install guide (§14; mandatory read)
 ├── package.json / forge.config.js       # app build (Part I)
 ├── DEVELOPMENT_CHRONOLOGY_LOG.md        # task log (moved to the root)
-├── PLANS/                               # plans: PLAN_DEVS.md, PLAN_REA_FUNCTIONALITY.md,
-│                                        # PLAN_DEVELOPMENT.md
+├── PLANS/                               # plans: PLAN_DEVELOPMENT.md (merged roadmap+status),
+│                                        # PLAN_REA_FUNCTIONALITY.md
 ├── src/apps/gb-studio/
 │   ├── menu.ts                          # native menu → «AI-MCP» entry (on/off)
 │   └── main.ts                          # main process (link lifecycle)
@@ -321,7 +333,7 @@ history).
 - If an installation step changes, the canonical guide is updated there first (and this
   file only if a rule of this document changes).
 
-Other references: `PLANS/PLAN_DEVS.md` (pending status/plan), `AI/gbs-mcp/README.md`
+Other references: `PLANS/PLAN_DEVELOPMENT.md` (pending status/plan), `AI/gbs-mcp/README.md`
 (tool and script usage), hardware/programming specs in
 `AI/KNOWLEDGEBASE_VIDEOCONSOLES/` (knowledge base: read only if the task requires it,
 never at startup — see «Knowledge Base Folders» in `AGENTS.md`).

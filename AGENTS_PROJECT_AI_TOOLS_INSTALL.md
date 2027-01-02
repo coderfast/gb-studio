@@ -46,6 +46,8 @@ global PATH: it is only used inside the MCP command (§3.4).
 ├── gb-studio.exe, resources\app.asar      ← THE PROGRAM (do not modify)
 ├── .mimocode\mimocode.json                ← workspace MCP registry
 ├── AGENTS_PROJECT_AI_TOOLS_INSTALL.md     ← this file (canonical AI-tools install guide)
+├── out\cli\gb-studio-cli.js               # headless CLI (corepack yarn make:cli; §3.2)
+├── buildTools\<platform>-<arch>\          # ROM toolchain (copied by ensureBuildTools; §4.3)
 └── AI\                                     ← EVERYTHING AI-related lives here (project rule)
     ├── gbs-mcp\                            ← own MCP (zero deps; does NOT need npm install)
     │   ├── package.json                    # engines: node >=20; scripts: start/test
@@ -55,11 +57,6 @@ global PATH: it is only used inside the MCP command (§3.4).
     │   ├── vendor\gbemulator\              # GameBoyCore.js + GameBoyIO.js COPIED from the app
     │   └── out\                            # game.gb, playtest/UI screenshots, previews
     └── tools\
-        ├── gb-studio\                      ← CLONE of coderfast/gb-studio, BRANCH `v4.1.3-pinned`
-        │                                   #   (commit 6009ffa = upstream tag v4.1.3)
-        │   ├── appData\engine\gbvm\        #   INITIALIZED submodule
-        │   ├── buildTools\win32-x64\       #   gbdk/mod2gbt binaries COPIED (see §4.4)
-        │   └── out\cli\gb-studio-cli.js    #   generated with make:cli + Windows patch (auto)
         ├── rea\                            ← CLONE of coderfast/rea (fork of morluto/rea)
         │                                   #   ONLY reference source; the MCP uses the npm package
         ├── gbdk-2020\                      ← CLONE of gbdk-2020/gbdk-2020 (depth 1, 18 MB,
@@ -94,27 +91,27 @@ Run in order. All commands assume `<GBS_ROOT>` substituted.
      → `AI\gbs-mcp\vendor\gbemulator\`
 3. `npm install` is not needed.
 
-### 3.2 CLI source (headless build) — `AI\tools\gb-studio`
+### 3.2 Headless CLI (build) — from this repo
 ```cmd
-git clone --depth 1 https://github.com/coderfast/gb-studio "<GBS_ROOT>\AI\tools\gb-studio"
-cd "<GBS_ROOT>\AI\tools\gb-studio"
-git remote add upstream https://github.com/chrismaltby/gb-studio.git
-git fetch --depth 1 upstream tag v4.1.3
-git checkout v4.1.3          :: if there are local changes already: git checkout -f v4.1.3
-git switch -c v4.1.3-pinned  :: named branch (avoids detached HEAD)
-git submodule update --init --depth 1     :: gbvm engine (WITHOUT this: ENOENT ...\Makefile)
-set YARN_ENABLE_SCRIPTS=false
-set ELECTRON_SKIP_BINARY_DOWNLOAD=1
-corepack yarn install --immutable         :: v4.1.3 uses yarn 1.22.22 (provided by corepack)
-corepack yarn run make:cli                :: generates out\cli\gb-studio-cli.js (+ buildWorker.js)
+cd "<GBS_ROOT>"
+corepack yarn install --immutable
+corepack yarn make:cli                :: generates out\cli\gb-studio-cli.js (+ buildWorker.js)
 ```
-- **Why v4.1.3:** the packaged app is 4.1.3 (engine `appData\src\gb` + js emulator).
-  The fork `main` is 4.3.3 (engine `appData\engine\gbvm`) and its ROMs break the app's
-  emulator (`memoryReader[source] is not a function`). See §7.
+- The CLI is **this repo's own** (GB Studio 4.3.3): `AI\gbs-mcp` resolves it at
+  `<GBS_ROOT>\out\cli\gb-studio-cli.js` (env `GBS_CLI` overrides; hint in
+  `cliStatus` = «falta: corepack yarn make:cli en la raíz del repo»).
+- The former `AI\tools\gb-studio` v4.1.3-pinned clone **no longer exists** (removed
+  2026-12-29); do not re-clone it — everything now uses the repo CLI.
+- **Known limitation — playtest:** ROMs built with this 4.3.3 CLI cannot be run by the
+  vendored `vendor\gbemulator` (GameBoyCore.js copied from the packaged 4.1.3 app):
+  `memoryReader[source] is not a function` (see §7). Playtest with a 4.1.3-era ROM
+  (e.g. `NotAHeroGB\build\rom\game.gb`, GUI-exported 2026-12-20) or point `GBS_CLI`
+  at a 4.1.3 CLI if one becomes available. Header/sym/disasm checks work with any ROM.
 - The **gbdk/mod2gbt binaries are NOT in the repo**: `AI\gbs-mcp\src\build.mjs` copies
-  them automatically (`ensureBuildTools`) from `%TEMP%\gbstudio-app\buildTools`. If the
-  temp folder is deleted, re-extract the asar (§3.1). Manual check:
-  `AI\tools\gb-studio\buildTools\win32-x64\gbdk\bin\lcc.exe` must exist before the build.
+  them automatically (`ensureBuildTools`) from `%TEMP%\gbstudio-app\buildTools` into
+  `<GBS_ROOT>\buildTools\<platform>-<arch>` on first build (§4.3). If the temp folder
+  is deleted, re-extract the asar (§3.1). Manual check:
+  `<GBS_ROOT>\buildTools\win32-x64\gbdk\bin\lcc.exe` must exist before the build.
 
 ### 3.3 REA (reverse engineering) — `AI\tools\rea`
 ```cmd
@@ -165,6 +162,9 @@ cd "<GBS_ROOT>\AI\gbs-mcp"
 node src\selftest.mjs                :: PASS: rle/png/validate/scene/create/edit/write_rle
 node src\protocoltest.mjs            :: PASS: initialize + tools/list + tools/call
 node src\uitest.mjs                  :: PASS: CDP (relaunches the app with --remote-debugging-port=9333)
+                                       :: needs `GBS_EXE` = packaged exe, e.g.
+                                       :: `out\GB Studio-win32-x64\gb-studio.exe` from `corepack yarn package`
+                                       :: (verified 2027-01-02: UI OK 4/4)
 node src\selftest.mjs out\game.gb    :: PASS: playtest_load/run/screenshot (after build)
 node src\validate_sm83.mjs           :: PASS: SM83 VALIDATION OK — 500/500 forms + sizes
                                        vs man\gbz80.7 of AI\tools\rgbds (requires the rgbds clone)
@@ -196,7 +196,8 @@ node out\cli\gb-studio-cli.js make:rom <path\project.gbsproj> <destiny.gb> -v
    would try to **download it** (hang at «Downloading Electron binary...»). With the
    variable it returns a fake path; the code tolerates `app === undefined`.
 3. **`ensureBuildTools`** — copies `buildTools\win32-x64` (gbdk, mod2gbt, tools_version)
-   from `%TEMP%\gbstudio-app\buildTools` into the clone (§3.2 / §3.1).
+   from `%TEMP%\gbstudio-app\buildTools` into `<GBS_ROOT>\buildTools\<platform>-<arch>`
+   (§3.2 / §3.1).
 4. **gbvm submodule** — mandatory (§3.2).
 
 GB Studio's **Play** mode does **not** write `.gb`; ROMs come from
@@ -318,13 +319,14 @@ Operational details:
 | `No compiler for command EVENT_*` | same rootDir issue (event registry does not load) | same as §4.1 |
 | ENOENT `_gbsbuild\Makefile` | gbvm submodule missing | `git submodule update --init --depth 1` |
 | `lcc.exe` / «path not found» when compiling | gbdk not copied | `ensureBuildTools` or manual copy §3.2 |
-| ROM fails in playtest: `memoryReader[source] is not a function` | engine != app (fork 4.3.3 vs app 4.1.3) | repo on **v4.1.3-pinned** (§3.2); rebuild |
+| ROM fails in playtest: `memoryReader[source] is not a function` | ROM built with this repo's 4.3.3 CLI vs the vendored 4.1.3 GameBoyCore (upstream removed its js-emulator in 4.3.3, commit `15b282ed1`) | known limitation (§3.2): playtest with a 4.1.3-era ROM (e.g. `NotAHeroGB\build\rom\game.gb`) or point `GBS_CLI` at a 4.1.3 CLI if available; build/header/sym/disasm work with the repo CLI |
 | Port 9222 responds but it is not GB Studio | Chrome of the chrome-devtools MCP | use **9333** |
 | Editor «(Unsaved)» after editing on disk | stale in-memory state | close **without saving** and reopen (or `ui_connect` with backup) |
 | `Background contains too many unique 8x8px tiles (N > 192)` | procedural art with noise | NON-fatal warning; reduce unique tiles (current: platform_path 514, parallax 335) |
 | `EBADENGINE` installing REA@7 with Node 24.14.1 | engines of @7 | use side-by-side Node ≥24.22.1 + PATH prepend (§3.4/§6); or fallback `rea-agents@5` |
 | REA says «this process runs Node.js 24.14.1» even when launched with another `node.exe` | on Windows, npx resolves `node` from **PATH**, not from the parent executable | `set PATH=<NODE24_ROOT>;%PATH% && npx -y rea-agents@7 mcp` (inherits the PATH to children) |
 | TLS `ERR_CERT_*` on downloads | local TLS interceptor (AVG) | check the network headers before blaming the site |
+| After the app opens+saves a project: validate reports `backgroundId/spriteSheetId inexistente`, stats `sprites:0 backgrounds:0` | the 4.3.3 app migrated records to `assets/<tipo>/<png>.gbsres` (next to the PNG) | already handled: `validate.mjs` scans `project/` **and** `assets/` (dual root, 2027-01-02); if it regresses, re-check that both walks are present |
 
 ---
 

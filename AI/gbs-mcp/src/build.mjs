@@ -1,5 +1,5 @@
-// Compilación headless con el CLI oficial de GB Studio (fuente: AI/tools/gb-studio).
-// El CLI se genera con `npm run make:cli` -> out/cli/gb-studio-cli.js
+// Compilación headless con el CLI de este repo (out/cli/gb-studio-cli.js).
+// El CLI se genera con `corepack yarn make:cli` en la raíz del repo.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -7,8 +7,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Raíz del repo: AI/gbs-mcp/src -> AI/gbs-mcp -> AI -> raíz.
+const REPO_ROOT = path.join(__dirname, "..", "..", "..");
 export const DEFAULT_CLI = process.env.GBS_CLI ||
-  path.join(__dirname, "..", "..", "tools", "gb-studio", "out", "cli", "gb-studio-cli.js");
+  path.join(REPO_ROOT, "out", "cli", "gb-studio-cli.js");
 const MCP_OUT = path.join(__dirname, "..", "out");
 
 // Carpeta de buildTools de esta plataforma (p. ej. la de win32 x64 o linux x64):
@@ -96,12 +98,11 @@ export function ensureBuildTools() {
 }
 export function cliStatus() {
   const cli = DEFAULT_CLI;
-  const repo = path.join(__dirname, "..", "..", "tools", "gb-studio");
   return {
     cli, cliExists: fs.existsSync(cli),
-    sourceRepo: repo, sourceExists: fs.existsSync(repo),
-    sourceReady: fs.existsSync(path.join(repo, "node_modules")),
-    hint: fs.existsSync(cli) ? "listo" : "falta: npm install + npm run make:cli en tools/gb-studio"
+    sourceRepo: REPO_ROOT, sourceExists: fs.existsSync(REPO_ROOT),
+    sourceReady: fs.existsSync(path.join(REPO_ROOT, "node_modules")),
+    hint: fs.existsSync(cli) ? "listo" : "falta: corepack yarn make:cli en la raíz del repo"
   };
 }
 
@@ -112,10 +113,11 @@ export async function buildRom({ projectDir, outputDir, timeoutMs = 300000 } = {
   ensureBuildTools();
   const st = cliStatus();
   if (!st.cliExists) {
-    throw new Error(`CLI no encontrado en ${st.cli}. ${st.sourceExists ? "Ejecuta en AI/tools/gb-studio: corepack yarn install && corepack yarn run make:cli" : "Falta clonar la fuente en AI/tools/gb-studio"}`);
+    throw new Error(`CLI no encontrado en ${st.cli}. Ejecuta en la raíz del repo: corepack yarn make:cli`);
   }
   if (!projectDir) throw new Error("projectDir requerido");
-  const projectFile = path.join(projectDir, "project.gbsproj");
+  // Ruta absoluta: el CLI se ejecuta con cwd=out/cli, una relativa resuelve mal.
+  const projectFile = path.resolve(projectDir, "project.gbsproj");
   if (!fs.existsSync(projectFile)) throw new Error(`no es un proyecto GB Studio: ${projectDir}`);
 
   fs.mkdirSync(MCP_OUT, { recursive: true });

@@ -109,13 +109,71 @@ function need() {
   if (!client || client.closed) throw new Error("no conectado: llama a ui_connect primero");
 }
 
+// Timeout de captura antes del fallback (W2): captureScreenshot puede colgarse en
+// este entorno; GBS_UI_SHOT_TIMEOUT_MS lo permite forzar en tests (p. ej. 1 ms).
+// El fallback tiene SU propio timeout independiente (si no, forzar el de captura a
+// 1 ms mataría también la espera del screencast y el test no podría ejercitarlo).
+const SHOT_TIMEOUT_MS = Number(process.env.GBS_UI_SHOT_TIMEOUT_MS ?? 8000);
+const SCREENCAST_TIMEOUT_MS = Number(process.env.GBS_UI_SHOTCAST_TIMEOUT_MS ?? 8000);
+
+// Fallback W2: primer frame de Page.startScreencast (siempre hay que hacer ack,
+// si no Chromium deja de enviar frames).
+async function screencastFrame({ format }) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (err, data) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      off();
+      client?.send("Page.stopScreencast").catch(() => {});
+      if (err) reject(err);
+      else resolve(data);
+    };
+    const onFrame = (params) => {
+      if (params?.sessionId != null) {
+        client.send("Page.screencastFrameAck", { sessionId: params.sessionId }).catch(() => {});
+      }
+      if (params?.data) finish(null, params.data);
+    };
+    const timer = setTimeout(
+      () => finish(new Error(`screencast sin frames en ${SCREENCAST_TIMEOUT_MS} ms`)),
+      SCREENCAST_TIMEOUT_MS,
+    );
+    const off = client.on("Page.screencastFrame", onFrame);
+    client
+      .send("Page.startScreencast", {
+        format,
+        everyNthFrame: 1,
+        quality: format === "jpeg" ? 90 : undefined,
+      })
+      .catch((e) => finish(e));
+  });
+}
+
 export async function uiScreenshot({ name, format = "png" } = {}) {
   need();
-  const res = await client.send("Page.captureScreenshot", { format, quality: format === "jpeg" ? 90 : undefined }, 30000);
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const file = path.join(OUT_DIR, `${name || `ui_${Date.now()}`}.${format}`);
-  fs.writeFileSync(file, Buffer.from(res.data, "base64"));
-  return { path: file, bytes: fs.statSync(file).size };
+  try {
+    const res = await client.send(
+      "Page.captureScreenshot",
+      { format, quality: format === "jpeg" ? 90 : undefined },
+      SHOT_TIMEOUT_MS,
+    );
+    fs.writeFileSync(file, Buffer.from(res.data, "base64"));
+    return { path: file, bytes: fs.statSync(file).size, method: "capture" };
+  } catch (error) {
+    // Fallback: capturar vía screencast (históricamente fiable cuando captureScreenshot cuelga)
+    const data = await screencastFrame({ format });
+    fs.writeFileSync(file, Buffer.from(data, "base64"));
+    return {
+      path: file,
+      bytes: fs.statSync(file).size,
+      method: "screencast",
+      fallback: String(error?.message ?? error),
+    };
+  }
 }
 
 export async function uiEval({ expression, awaitPromise = true } = {}) {
@@ -128,6 +186,20 @@ export async function uiEval({ expression, awaitPromise = true } = {}) {
   let value = r.result?.value;
   if (typeof value === "string" && value.length > 150000) value = value.slice(0, 150000) + "…[truncado]";
   return { ok: true, value, type: r.result?.type };
+}
+
+// Click "trusted" por coordenadas de viewport (W2): el el.click() sintético lleva
+// isTrusted=false y handlers tipo react-dnd lo ignoran; Input.dispatchMouseEvent
+// del CDP sí es trusted (mismo camino que el ratón real del usuario).
+export async function uiClickAt({ x, y } = {}) {
+  need();
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    throw new Error("ui_click_at: x e y deben ser números (coordenadas de viewport)");
+  }
+  await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, buttons: 0 });
+  await client.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
+  await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
+  return { ok: true, x, y };
 }
 
 export async function uiClick({ selector } = {}) {
