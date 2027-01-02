@@ -36,3 +36,9 @@ flamegraph.html
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Local/temp (2027-01-02)
+DEV_TEMP/
+buildTools/*/mod2gbt
+# Invariant §6: test project, never pushed — ignore makes it unstaggable
+NotAHeroGB/

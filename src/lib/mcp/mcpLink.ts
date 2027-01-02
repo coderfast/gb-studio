@@ -36,7 +36,9 @@ const resolveLayerPath = (): string => {
     const rootDir = __dirname.substring(0, __dirname.lastIndexOf(".webpack"));
     candidates.push(Path.join(rootDir, "AI", "src_mcp_api_calls", "index.mjs"));
   }
-  candidates.push(Path.join(process.cwd(), "AI", "src_mcp_api_calls", "index.mjs"));
+  candidates.push(
+    Path.join(process.cwd(), "AI", "src_mcp_api_calls", "index.mjs"),
+  );
   for (const candidate of candidates) {
     if (existsSync(candidate)) {
       return candidate;

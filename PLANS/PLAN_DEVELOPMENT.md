@@ -27,14 +27,18 @@
   P4 three-OS gate and the user-backlog items (§3.7) remain open.
 - **Roadmap P1 all DONE (2027-01-02):** headless `--mcp-server-on/off` flags, `build_rom`
   repointed to the repo CLI (`out/cli/gb-studio-cli.js`), `uitest` unblocked (packaged
-  exe, **UI OK 11/11 ×2**).
+  exe, now at **UI OK 23/23**).
+- **P2 / T6 DONE (2027-01-02):** Phase 2 MCP in-process via the §6 three-part path
+  (layer `AI/src_mcp_api_calls`, thin `mcpLink`, zero child processes — see §P2).
 - **4.3.3 app migration incident closed (2027-01-02):** resource records moved to
   `assets/<tipo>/<png>.gbsres`; `validate.mjs` dual-root scan — §2.4.
-- **Suites green (Windows):** `yarn tsc`/`lint`/`test` (324 suites / 4157 tests) +
-  `selftest TODO OK` (4.1.3-era ROM) + `protocoltest` **27 tools** + `validate_sm83
-  500/500` + `uitest UI OK`.
-- Pushed to `origin/master_mcp` up to `fd0721d3f`; **work after that commit is still
-  local** (W2 + migration fixes + these docs) — push when the user asks.
+- **Suites green (Windows, full gate 2027-01-02):** `yarn tsc`/`lint` exit 0, `yarn test`
+  **326 suites / 4174 tests** + `selftest TODO OK` (4.1.3-era ROM) + `protocoltest`
+  **35 tools** + `validate_sm83 500/500` + `uitest UI OK 23/23` (fresh package, which
+  now ships T6).
+- Pushed to `origin/master_mcp` up to **`00b120f9d`** (T1–T6 + docs); **still local**:
+  this Windows batch's own items (.gitignore, P4 note, this refresh) — push when the
+  user asks.
 
 ### P1 — Short term — ALL DONE (2027-01-02)
 
@@ -67,12 +71,32 @@
 > outside the fronts: the user-backlog items in §3.7 (tiles>192 design decision,
 > floor-mottling QA) and the P4 three-OS gate.
 
-### P4 — Three-OS gate (AGENTS_PROJECT §10)
+### P4 — Three-OS gate (AGENTS_PROJECT §10) — **BLOCKED here → SCHEDULED tomorrow (2027-01-03, user prepares the Linux environment)**
 
-- [ ] Run the full suite on **Linux** and **macOS** (only verified on Windows):
-      `yarn tsc && yarn lint && yarn test` + `selftest` + `protocoltest` +
-      `validate_sm83` + 1 end-to-end `build_rom` + 1 `playtest_screenshot` per OS.
-- [ ] Confirm the Windows-only inventory (§10) stays empty.
+> Status 2027-01-02: **not executable from this box** — user directive «WSL no lo uses»
+> (the only distro is `docker-desktop` and it has no node); Docker Desktop's daemon is
+> off (booting it = that same WSL2 backend → off-limits); macOS impossible on Windows.
+> Deferred with the user's agreement; prep checklist below so the environment is ready.
+
+- [ ] Run the full suite on **Linux**: `yarn tsc && yarn lint && yarn test` + `selftest`
+      + `protocoltest` + `validate_sm83` + 1 end-to-end `build_rom` + 1
+      `playtest_screenshot` (§6.5).
+- [ ] Confirm the Windows-only inventory (§10) stays empty after the run.
+- [ ] **macOS** still requires an actual Mac — separate user action.
+
+**Prep checklist for tomorrow's Linux environment:**
+
+| Need | Why |
+|---|---|
+| Linux (VM/distro) with **Node ≥24.16 <25** + git | repo `engines`; gbs-mcp suite is pure Node |
+| The repo available there (clone/copy) | all commands run from `<GBS_ROOT>` |
+| `corepack yarn` (yarn 4 via corepack) for the app gates | `yarn tsc/lint/test` |
+| **Test project + playtest ROM transferred OUT-OF-BAND (never via GitHub)** | `NotAHeroGB/` must never be pushed (§6 invariant) and `out/game.gb` is ignored — a fresh clone has neither; set `GBS_PROJECT=<path>` (easiest: zip and copy manually) |
+| Linux **gbdk toolchain** for `build_rom` (lcc), or accept that step as partial | repo `buildTools/linux-x64` ships no binaries; `%TEMP%\gbstudio-app` is a Windows extraction; without lcc record build/playtest-per-OS as the remaining gap |
+| No `GBS_EXE` / no uitest | `uitest` needs the Windows GUI — excluded from the Linux run |
+
+- [ ] Linux suite run (commands above) → evidence in the chronology + update this block,
+      §6.2 «Multiplatform» row and §6.1 criterion 2 with the results.
 
 ### Actions that depend on the user
 
@@ -80,6 +104,7 @@
 |---|---|
 | Open a **new session** with the app on `mcp-server on` | The `gbs_*` MCP tools load at session start (not present in a session started before registration) |
 | **Design** decision on tiles>192 + visual QA of the floor mottling (screenshots) | §3.7 backlog — art cannot be retouched without direction |
+| **Prepare the Linux environment (2027-01-03)** for the P4 gate | Prep checklist in §P4 above; WSL/Docker routes are off-limits by directive |
 
 ### Quick verification (all layers, before closing any task)
 
@@ -554,6 +579,11 @@ Legend: ✅ covered and verified · ⚠️ partial/unverified · ❌ not covered
 - [x] **Music phase A** — registration/placement of `.uge` in `assets/music` is the same
       `import_asset` path (e2e green above). **Phase B** (hUGE note editing) still
       requires a separately estimated reader/writer — not committed.
+      **Estimate (2027-01-02):** the repo already ships hUGE read/write code
+      (`shared/lib/uge/*`, the `gbs-music-web` tracker, `test/uge/*`) → validate reuse
+      first: **~1–2 session spike** to drive them from an MCP tool (`music_edit`: note
+      operations on an existing `.uge`) + **1–2 sessions** for round-trip tests; a full
+      tracker-as-tool is bigger and must be re-scoped after the spike. Not started.
 - [x] Preferences/theme/language: **located** — not in the project nor localStorage: they
       live in the app-level **electron-settings** file `%APPDATA%\GB Studio\Settings.json`
       (`fileName: "Settings"` in `lib/helpers/appSettings.ts`) under keys `themeId`
