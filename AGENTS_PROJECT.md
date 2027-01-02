@@ -105,6 +105,8 @@ yarn test     # green (Jest)
   `AI/AGENTS_PROJECT.md`; it is the only exception).
 - Respect the Node `engines` (`>=24.16 <25`) and the Yarn package manager; do not
   migrate to npm/pnpm.
+- **`NotAHeroGB/` must never be pushed to GitHub**: it is only a test project for
+  running tests. Never stage it (beware `git add -A`).
 - Format and lint with the existing configs (Prettier/ESLint); follow the style of the
   surrounding code.
 - **MCP/GB Studio separation (user directive).** The MCP code and its integration must
