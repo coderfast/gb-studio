@@ -1,139 +1,139 @@
-# PLAN_DEVELOPMENT.md — Tareas pendientes
+# PLAN_DEVELOPMENT.md — Pending tasks
 
-> **Plan de desarrollo del proyecto** (qué queda por hacer). Fecha: **2026-12-29**.
-> Relacionados: `AI/PLAN_DEVS.md` (estado detallado, evidencia e histórico de frentes),
-> `AI/AGENTS_PROJECT.md` (alcance del MCP), `DEVELOPMENT_CHRONOLOGY_LOG.md` (qué se hizo
-> y cuándo). Rutas relativas a `<GBS_ROOT>` (raíz del repo).
+> **Project development plan** (what remains to be done). Date: **2026-12-29**.
+> Related: `PLANS/PLAN_DEVS.md` (detailed status, evidence and history of fronts),
+> `AGENTS_PROJECT.md` (root — MCP scope in Part II, §7–§15), `DEVELOPMENT_CHRONOLOGY_LOG.md` (what was done
+> and when). Paths relative to `<GBS_ROOT>` (repo root).
 
-## Estado actual (punto de partida de este plan)
+## Current state (starting point of this plan)
 
-- **Fase 1 (enlace) completada:** menú nativo **AI-MCP** (`mcp-server on/off`),
-  módulo `src/lib/mcp/mcpLink.ts` que lanza `AI/gbs-mcp` como proceso hijo por HTTP
-  (puerto 9334), transporte HTTP en `server.mjs` (stdio intacto), registro en
+- **Phase 1 (link) completed:** native **AI-MCP** menu (`mcp-server on/off`), module
+  `src/lib/mcp/mcpLink.ts` that launches `AI/gbs-mcp` as a child process over HTTP
+  (port 9334), HTTP transport in `server.mjs` (stdio intact), registration in
   `.mimocode/mimocode.json` (`mimo mcp list` → `gbs ✓ connected`).
-- **W1 (port multiplataforma) completado:** sin rutas absolutas, kill por PID con
-  guards de plataforma, toolchain por `platform-arch`, defaults `<GBS_ROOT>/NotAHeroGB`.
-- **Arreglos 2026-12-29 cerrados:** F1 (scene prefix), F2 (eslint), F3 (6 suites Jest),
-  F4 (prettier), crash `0xC0000409` de protocoltest, bug de rutas posix al guardar,
-  plugins instalados en Windows, watchProject.
-- **Suite en verde (Windows):** `yarn tsc` / `yarn lint` / `yarn test` (324 suites,
+- **W1 (multiplatform port) completed:** no absolute paths, PID kill with platform
+  guards, toolchain by `platform-arch`, defaults `<GBS_ROOT>/NotAHeroGB`.
+- **2026-12-29 fixes closed:** F1 (scene prefix), F2 (eslint), F3 (6 Jest suites), F4
+  (prettier), the `0xC0000409` protocoltest crash, the posix path bug on save, installed
+  plugins on Windows, watchProject.
+- **Suite green (Windows):** `yarn tsc` / `yarn lint` / `yarn test` (324 suites,
   4157 tests) + `selftest TODO OK` + `protocoltest ×3 exit 0` + `validate_sm83 500/500`.
-- Código subido a GitHub: `origin/master_mcp` (`9d81b0819` + `28eb5a458`).
+- Code pushed to GitHub: `origin/master_mcp` (`9d81b0819` + `28eb5a458`).
 
 ---
 
-## P1 — Corto plazo (siguientes tareas)
+## P1 — Short term (next tasks)
 
-### 1. CLI headless: `--mcp-server-on` / `--mcp-server-off` *(alcance ya documentado)*
-- **Qué:** argumentos de línea de comandos para lanzar la app **sin interfaz gráfica**:
-  `--mcp-server-on` arranca headless con el servidor AI-MCP activo; `--mcp-server-off`
-  (o ausencia) = comportamiento normal. Objetivo futuro: app como línea de comandos
-  controlada por el MCP.
-- **Dónde:** alcance en `AI/AGENTS_PROJECT.md` §1 (bloque «modo CLI sin GUI»);
-  implementación en `src/apps/gb-studio/main.ts` (saltar ventanas + arrancar el enlace
-  según `process.argv`) reutilizando `mcpLink.ts`.
-- **Al terminar:** actualizar el párrafo del alcance + entradas en el cronológico.
+### 1. Headless CLI: `--mcp-server-on` / `--mcp-server-off` *(scope already documented)*
+- **What:** command-line arguments to launch the app **without a GUI**:
+  `--mcp-server-on` starts headless with the AI-MCP server active;
+  `--mcp-server-off` (or absence) = normal behavior. Future goal: the app as a command
+  line controlled by the MCP.
+- **Where:** scope in `AGENTS_PROJECT.md` §7 (Part II, the «CLI mode without GUI» block);
+  implementation in `src/apps/gb-studio/main.ts` (skip windows + start the link
+  according to `process.argv`) reusing `mcpLink.ts`.
+- **On finish:** update the scope paragraph + entries in the chronology.
 
-### 2. `build_rom` apunta a un CLI inexistente
-- **Qué:** `AI/gbs-mcp/src/build.mjs` (`DEFAULT_CLI`, mensajes de `cliStatus`/`buildRom`)
-  apunta a `AI/tools/gb-studio/out/cli/gb-studio-cli.js` — **el fork ya no existe**.
-  Apuntar al CLI de este repo (`yarn make:cli` → `out/cli/gb-studio-cli.js`, aún no
-  generado) y actualizar hints/mensajes.
-- **Pasos:** `corepack yarn make:cli` → cambiar `DEFAULT_CLI` a
-  `path.join(__dirname, "..", "..", "..", "out", "cli", "gb-studio-cli.js")` (con env
-  `GBS_CLI` por delante) → verificar `build_status` +1 build end-to-end.
-- **Nota:** el toolchain de ROM ya está en `<GBS_ROOT>/buildTools/<platform>-<arch>`
-  (el W1 usa ese mapeo).
+### 2. `build_rom` points at a nonexistent CLI
+- **What:** `AI/gbs-mcp/src/build.mjs` (`DEFAULT_CLI`, messages of
+  `cliStatus`/`buildRom`) points at `AI/tools/gb-studio/out/cli/gb-studio-cli.js` —
+  **the fork no longer exists**. Point it at this repo's CLI
+  (`yarn make:cli` → `out/cli/gb-studio-cli.js`, not generated yet) and update
+  hints/messages.
+- **Steps:** `corepack yarn make:cli` → change `DEFAULT_CLI` to
+  `path.join(__dirname, "..", "..", "..", "out", "cli", "gb-studio-cli.js")` (with env
+  `GBS_CLI` in front) → verify `build_status` +1 end-to-end build.
+- **Note:** the ROM toolchain is already at `<GBS_ROOT>/buildTools/<platform>-<arch>`
+  (W1 uses that mapping).
 
-### 3. Ejecutar `uitest` (falta de W1)
-- **Qué:** validar `uicontrol.mjs` (resolveExe + kill por PID + spawn + CDP) con la GUI.
-- **Bloqueo:** hace falta un `gb-studio.exe` legal (variable `GBS_EXE`); hoy no hay
-  ninguno en una ubicación permitida. Opciones: `corepack yarn make:win` (genera
-  instalador en `out/make/`) o que el usuario indique una ubicación.
-- **Al terminar:** añadir `node src/uitest.mjs` a la verificación habitual.
-
----
-
-## P2 — Fase 2: integración completa del MCP en la app
-
-### 4. Port del servidor `AI/gbs-mcp` a `src/` (in-process)
-- **Qué:** trasladar/portar la lógica del servidor (registro de tools + transporte) al
-  código de la app para que el menú lo gestione **sin proceso hijo** (el enlace
-  `mcpLink.ts` pasa a innecesario); retirar spawn/`ELECTRON_RUN_AS_NODE`.
-- **Reglas:** no reescribir desde cero ni duplicar tools (directiva: heredar las 26);
-  mantener verdes `selftest`/`protocoltest`/`validate_sm83` y los tests nuevos
-  (`mcpLink.test.ts` se adaptará o sustituirá); convenciones `src/` = estilo del repo.
-- **Detalle:** `AI/AGENTS_PROJECT.md` §1 (fase 2).
+### 3. Run `uitest` (missing from W1)
+- **What:** validate `uicontrol.mjs` (resolveExe + PID kill + spawn + CDP) with the GUI.
+- **Blocker:** a legal `gb-studio.exe` is needed (variable `GBS_EXE`); there is none
+  today in an allowed location. Options: `corepack yarn make:win` (generates an
+  installer under `out/make/`) or the user indicates a location.
+- **On finish:** add `node src/uitest.mjs` to the usual verification.
 
 ---
 
-## P3 — Frentes «100 % funcionalidad» (`AI/PLAN_DEVS.md` §6.3)
+## P2 — Phase 2: full MCP integration into the app
 
-> W1 **hecho**. Quedan, en orden:
+### 4. Port the `AI/gbs-mcp` server to `src/` (in-process)
+- **What:** move/port the server logic (tool registry + transport) into the app code so
+  the menu manages it **without a child process** (the `mcpLink.ts` link becomes
+  unnecessary); retire spawn/`ELECTRON_RUN_AS_NODE`.
+- **Rules:** do not rewrite from scratch nor duplicate tools (directive: inherit the
+  26); keep `selftest`/`protocoltest`/`validate_sm83` and the new tests green
+  (`mcpLink.test.ts` will be adapted or replaced); `src/` conventions = repo style.
+- **Detail:** `AGENTS_PROJECT.md` §7 (Part II, phase 2).
 
-### 5. W2 — Reparar y endurecer la capa UI *(M-ALTO)*
-- [ ] `ui_screenshot` fiable: fallback automático a `Page.startScreencast` cuando
-      `Page.captureScreenshot` exceda timeout; test en los 3 SO.
-- [ ] Navegación de escenas: diagnosticar por qué ni click sintético ni
-      `Input.dispatchMouseEvent` cambian de escena; solución (aceleradores, `ui_eval`
-      sobre el store, o `Input.dispatchKeyEvent`) + test.
-- [ ] Tests de humo de UI en `uitest.mjs`: abrir escena, seleccionar actor, leer estado,
-      captura.
-- [ ] Editores con canvas (sprite/imagen/paleta): flujo mínimo leer+verificar+cerrar.
+---
 
-### 6. W3 — Menús nativos y aceleradores *(M)*
-- [ ] Catálogo acelerador→acción desde `menu.ts` (Ctrl+S, Ctrl+Shift+S, Ctrl+1..8,
+## P3 — «100% functionality» fronts (`PLANS/PLAN_DEVS.md` §6.3)
+
+> W1 **done**. Remaining, in order:
+
+### 5. W2 — Repair and harden the UI layer *(M-HIGH)*
+- [ ] Reliable `ui_screenshot`: automatic fallback to `Page.startScreencast` when
+      `Page.captureScreenshot` exceeds timeout; test on the 3 OSes.
+- [ ] Scene navigation: diagnose why neither synthetic click nor
+      `Input.dispatchMouseEvent` changes scene; solution (accelerators, `ui_eval`
+      over the store, or `Input.dispatchKeyEvent`) + test.
+- [ ] UI smoke tests in `uitest.mjs`: open scene, select actor, read state, capture.
+- [ ] Canvas editors (sprite/image/palette): minimal read+verify+close flow.
+
+### 6. W3 — Native menus and accelerators *(M)*
+- [ ] Accelerator→action catalog from `menu.ts` (Ctrl+S, Ctrl+Shift+S, Ctrl+1..8,
       Ctrl+0, Ctrl+=/-, Ctrl+Alt+B…).
-- [ ] Tool `ui_key`/extender `ui_press_key` para chords con modifiers vía CDP.
-- [ ] Probar ≥8 aceleradores con efecto observable.
+- [ ] `ui_key` tool / extend `ui_press_key` for chords with modifiers via CDP.
+- [ ] Test ≥8 accelerators with observable effect.
 
-### 7. W4 — Exportaciones y juego *(M)*
-- [ ] Inventariar subcomandos del CLI (`--help`): `make:web`, `make:pocket`, `--debug`
-      → tools `export_web`, `export_pocket`, `build_rom(debug:true)`; si no, flujo UI.
-- [ ] Tool `eject` (engine/build/data desde `app.asar`) por plataforma.
+### 7. W4 — Exports and game *(M)*
+- [ ] Inventory the CLI subcommands (`--help`): `make:web`, `make:pocket`, `--debug`
+      → tools `export_web`, `export_pocket`, `build_rom(debug:true)`; otherwise UI flow.
+- [ ] `eject` tool (engine/build/data from `app.asar`) per platform.
 
-### 8. W5 — Cobertura de datos y assets *(M-ALTO, cola larga)*
-- [ ] Flujo «proyecto nuevo»: `create_project` o flujo UI + `validate_project`.
-- [ ] Import de assets: placement PNG + resource JSON para fuentes/emotes/music sfx.
-- [ ] **Música:** fase A registro/placement `.uge`; fase B edición de notas (lector/
-      escritor hUGE — estimar aparte antes de comprometerlo).
-- [ ] Preferencias/tema/idioma: localizar persistencia y editar vía capa A o UI.
-- [ ] Plugins: placement en `plugins/` + validación.
+### 8. W5 — Data and asset coverage *(M-HIGH, long queue)*
+- [ ] «New project» flow: `create_project` or UI flow + `validate_project`.
+- [ ] Asset import: placement PNG + resource JSON for fonts/emotes/music sfx.
+- [ ] **Music:** phase A `.uge` registration/placement; phase B note editing (hUGE
+      reader/writer — estimate separately before committing to it).
+- [ ] Preferences/theme/language: locate persistence and edit via layer A or UI.
+- [ ] Plugins: placement in `plugins/` + validation.
 
-### 9. W6 — Preferencias, dialogue review y auditoría final *(S-M)*
-- [ ] Tool de dialogue review (inventario de todos los `EVENT_TEXT` del proyecto).
-- [ ] Re-auditoría de las ~70 entradas del menú → actualizar matriz de cobertura.
-- [ ] Actualizar `AI/gbs-mcp/README.md` + `AI/AGENTS_PROJECT.md` §2 con el nº final
-      de tools.
+### 9. W6 — Preferences, dialogue review and final audit *(S-M)*
+- [ ] Dialogue review tool (inventory of every `EVENT_TEXT` in the project).
+- [ ] Re-audit of the ~70 menu entries → update the coverage matrix.
+- [ ] Update `AI/gbs-mcp/README.md` + `AGENTS_PROJECT.md` §8 with the final number
+      of tools.
 
-### 10. Backlog con decisión/verificación del usuario *(bloqueados)*
-- [ ] **tiles>192** (514/335 en platform_path/parallax): requiere **decisión de diseño**
-      (rediseñar arte / cambiar `colorMode` mixed→color / aceptar el warning).
-- [ ] **Moteado de suelo y legibilidad de sprites:** polish visual → **QA del usuario**
-      con capturas.
-
----
-
-## P4 — Verificación multiplataforma
-
-### 11. Gate de los 3 SO (AGENTS_PROJECT §4)
-- [ ] Correr la suite completa en **Linux** y **macOS** (solo se ha verificado en
-      Windows): `yarn tsc && yarn lint && yarn test` + `selftest` + `protocoltest` +
-      `validate_sm83` +1 `build_rom` end-to-end y 1 `playtest_screenshot` por SO.
-- [ ] Confirmar que el inventario Windows-only sigue vacío tras W1.
+### 10. Backlog needing user decision/verification *(blocked)*
+- [ ] **tiles>192** (514/335 in platform_path/parallax): requires a **design decision**
+      (redesign art / change `colorMode` mixed→color / accept the warning).
+- [ ] **Floor mottling and sprite legibility:** visual polish → **user QA** with
+      screenshots.
 
 ---
 
-## Acciones que dependen del usuario
+## P4 — Multiplatform verification
 
-| Acción | Por qué |
+### 11. Three-OS gate (AGENTS_PROJECT §4)
+- [ ] Run the full suite on **Linux** and **macOS** (only verified on Windows so far):
+      `yarn tsc && yarn lint && yarn test` + `selftest` + `protocoltest` +
+      `validate_sm83` + 1 end-to-end `build_rom` and 1 `playtest_screenshot` per OS.
+- [ ] Confirm the Windows-only inventory is still empty after W1.
+
+---
+
+## Actions that depend on the user
+
+| Action | Why |
 |---|---|
-| Abrir una **sesión nueva** con la app en `mcp-server on` | El registro MCP está hecho, pero las tools `gbs_*` se cargan al inicio de sesión (en la sesión actual no aparecen) |
-| Decidir **ubicación/GBS_EXE** de un `gb-studio.exe` (o generar uno con `yarn make:win`) | Desbloquea `uitest` (tarea 3) |
-| Decisión de **diseño** sobre tiles>192 y QA visual del moteado | Tarea 10 |
-| Confirmar si el **headless CLI** (tarea 1) es prioridad o se espera a la fase 2 | Orden P1 vs P2 |
+| Open a **new session** with the app on `mcp-server on` | The MCP registration exists, but the `gbs_*` tools load at session start (they do not appear in the current session) |
+| Decide **location/GBS_EXE** for a `gb-studio.exe` (or generate one with `yarn make:win`) | Unblocks `uitest` (task 3) |
+| **Design** decision on tiles>192 and visual QA of the mottling | Task 10 |
+| Confirm whether the **headless CLI** (task 1) is a priority or waits for phase 2 | P1 vs P2 order |
 
-## Verificación rápida (antes de dar por cerrada cualquier tarea)
+## Quick verification (before closing any task)
 
 ```bash
 corepack yarn tsc && corepack yarn lint && corepack yarn test

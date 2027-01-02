@@ -158,7 +158,7 @@ When finished, briefly summarize what you changed and which tests you ran, inclu
 
 ## Project-Specific Instructions
 
-Read this file first, then every applicable `AGENTS_<TECHNOLOGY>.md` file (see Technology-Specific Instructions), then **both** `AGENTS_PROJECT.md` files: the root `AGENTS_PROJECT.md` (scope: compiling GB Studio) and `AI/AGENTS_PROJECT.md` (scope: the AI-MCP server integrated into GB Studio behind the **AI-MCP** menu, `mcp-server on`/`mcp-server off`). **Both files must be read when working on this project**; each governs its own scope, and when instructions conflict, apply the more specific file.
+Read this file first, then every applicable `AGENTS_<TECHNOLOGY>.md` file (see Technology-Specific Instructions), then `AGENTS_PROJECT.md` (root — single merged file: Part I = compiling GB Studio, Part II = the AI-MCP server integrated into GB Studio behind the **AI-MCP** menu, `mcp-server on`/`mcp-server off`). **It must be read when working on this project**; when instructions conflict, apply the most specific scope.
 
 ## Variables
 

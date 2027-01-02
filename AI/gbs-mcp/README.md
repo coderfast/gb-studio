@@ -1,59 +1,59 @@
-# AI/ — herramientas de inteligencia artificial del workspace
+# AI/ — artificial intelligence tools of the workspace
 
-Esta carpeta contiene **todo lo relacionado con IA/MCPs**. No mezclar con el programa
-GB Studio (`gb-studio.exe`, `resources/`, proyectos `*GB/`), que vive en la raíz.
+This folder contains **everything related to AI/MCPs**. Do not mix it with the GB Studio
+program (`gb-studio.exe`, `resources/`, `*GB/` projects), which lives at the root.
 
 ```
 AI/
-└── gbs-mcp/                # Servidor MCP para trabajar con proyectos GB Studio
-    ├── package.json        # cero dependencias externas (sin npm install)
+└── gbs-mcp/                # MCP server for working with GB Studio projects
+    ├── package.json        # zero external dependencies (no npm install)
     ├── README.md
     ├── src/
-    │   ├── server.mjs      # entrada MCP (stdio JSON-RPC) + registro de tools
-    │   ├── validate.mjs    # validación de proyecto + análisis de PNGs/escenas
-    │   ├── rle.mjs         # codec RLE de GB Studio (tileColors / collisions)
-    │   ├── png.mjs         # codec PNG propio (zlib nativo)
-    │   ├── emulator.mjs    # playtest headless con GameBoyCore.js embebido
-    │   ├── selftest.mjs    # tests contra el proyecto real
-    │   └── protocoltest.mjs# tests del transporte MCP
+    │   ├── server.mjs      # MCP entry (stdio JSON-RPC) + tool registry
+    │   ├── validate.mjs    # project validation + PNG/scene analysis
+    │   ├── rle.mjs         # GB Studio RLE codec (tileColors / collisions)
+    │   ├── png.mjs         # own PNG codec (native zlib)
+    │   ├── emulator.mjs    # headless playtest with embedded GameBoyCore.js
+    │   ├── selftest.mjs    # tests against the real project
+    │   └── protocoltest.mjs# MCP transport tests
     ├── vendor/
-    │   └── gbemulator/     # GameBoyCore.js + GameBoyIO.js copiados de GB Studio
-    └── out/                # screenshots y previews generados
+    │   └── gbemulator/     # GameBoyCore.js + GameBoyIO.js copied from GB Studio
+    └── out/                # generated screenshots and previews
 ```
 
-## Tools expuestas
+## Exposed tools
 
-| Tool | Para qué |
+| Tool | What for |
 |---|---|
-| `validate_project` | JSON, ids/refs rotas, colisiones RLE, triggers, PNGs ausentes |
-| `scene_info` | escena: colisiones decodificadas, slots de paleta, actores, triggers |
-| `background_info` | índices GBS, colores, tiles únicos (riesgo VRAM), posterización |
-| `sprite_info` | colores Light/Mid/Dark + preview escalado con paleta in-game |
-| `playtest_load/run/press/screenshot/status/reset` | emulador headless: cargar ROM, frames, teclas, capturas |
+| `validate_project` | JSON, broken ids/refs, RLE collisions, triggers, missing PNGs |
+| `scene_info` | scene: decoded collisions, palette slots, actors, triggers |
+| `background_info` | GBS indices, colors, unique tiles (VRAM risk), posterization |
+| `sprite_info` | Light/Mid/Dark colors + scaled preview with in-game palette |
+| `playtest_load/run/press/screenshot/status/reset` | headless emulator: load ROM, frames, keys, screenshots |
 
-## Uso manual
+## Manual usage
 
 ```bash
-node src/selftest.mjs               # tests de lógica
-node src/selftest.mjs ruta/rom.gb   # + playtest completo
-node src/romstudy.mjs <rom> [more]   # desensamblado por bancos -> <base>.txt + <base>_tiles.png
-node src/romsheets.mjs <rom> [more]  # hojas filtradas <base>_tiles_filtered.png + por banco <base>_bankNN_tiles.png (etiqueta BANK nn dibujada)
-node src/romfilter2.mjs <rom> [more] [tau]  # FASE 2 CERRADA (defecto tau=0.5): fase1 + coherencia entre vecinos (borde D↔I y inferior↔superior en rejilla de 128) + dedup de tiles únicos -> <base>_tiles_p2.png + <base>_tiles_p2_map.json (mapa sheetTile→origTiles/origByteOffsets para localizar un tile de la hoja en el ROM crudo) | RESULTADOS: S1 655/4096 (16%) en 1024x64 · S1C 15051/65536 (23%) en 1024x960 | stats por tau 0.3-0.7 imprimibles en cada ejecución
-node src/rompalette.mjs <rom> [frames]  # paleta REAL: GBC lee gbcBGRawPalette/gbcOBJRawPalette del core (8x4 colores 15-bit) -> <base>_palette.{txt,json} + _palette.png (swatch); DMG lee BGP/OBP0/OBP1 (FF47-49) + rampa hardware
-node src/romaudio.mjs <rom> [segundos=5] [tecla]  # audio REAL + VGM + loop: ejecuta la ROM con audio capturado -> <base>_audio.wav (44150 Hz stereo 16-bit) + <base>_gs.wav (8000 Hz mono 8-bit, camino feliz de compileWav) + <base>_audio.vgm (escrituras APU, validar con node src/vgmcompile.cjs <fichero.vgm>) + <base>_audio.txt (stats + LOOP detectado); tecla admite varias `start,b` pulsadas a 1 s, 2,5 s, 4 s… (música: 10-30 s; efectos: 1-3 s con la tecla que los dispara; S1 necesita `start` para activar el sonido)
-node src/validate_sm83.mjs            # valida la tabla de sm83.mjs contra el manual rgbds man/gbz80.7 (defecto ../tools/rgbds/man/gbz80.7) -> SM83 VALIDATION OK: 500/500 formas + 500/500 tamaños (12 inválidos esperados = CB + NONI)
-node src/vgmcompile.cjs <file.vgm>     # valida un VGM con el compilador REAL del fork (compileVGM.ts vía ts-node) -> VGM OK / VGM FAIL
-node src/wavcompile.cjs <file.wav>     # valida un WAV con el compilador REAL del fork (compileWav.ts vía ts-node) -> WAV OK / WAV FAIL
-node src/protocoltest.mjs           # tests del transporte MCP
-node src/server.mjs                 # servidor MCP por stdio (lo arranca MiMoCode)
+node src/selftest.mjs               # logic tests
+node src/selftest.mjs path/rom.gb   # + full playtest
+node src/romstudy.mjs <rom> [more]   # per-bank disassembly -> <base>.txt + <base>_tiles.png
+node src/romsheets.mjs <rom> [more]  # filtered sheets <base>_tiles_filtered.png + per-bank <base>_bankNN_tiles.png (BANK nn label drawn)
+node src/romfilter2.mjs <rom> [more] [tau]  # PHASE 2 CLOSED (default tau=0.5): phase1 + neighbor coherence (left↔right and bottom↔top edges on a 128 grid) + unique-tile dedup -> <base>_tiles_p2.png + <base>_tiles_p2_map.json (sheetTile→origTiles/origByteOffsets map to locate a sheet tile in the raw ROM) | RESULTS: S1 655/4096 (16%) at 1024x64 · S1C 15051/65536 (23%) at 1024x960 | stats per tau 0.3-0.7 printable on every run
+node src/rompalette.mjs <rom> [frames]  # REAL palette: GBC reads gbcBGRawPalette/gbcOBJRawPalette from the core (8x4 15-bit colors) -> <base>_palette.{txt,json} + _palette.png (swatch); DMG reads BGP/OBP0/OBP1 (FF47-49) + hardware ramp
+node src/romaudio.mjs <rom> [seconds=5] [key]  # REAL audio + VGM + loop: runs the ROM with captured audio -> <base>_audio.wav (44150 Hz stereo 16-bit) + <base>_gs.wav (8000 Hz mono 8-bit, compileWav's happy path) + <base>_audio.vgm (APU writes, validate with node src/vgmcompile.cjs <file.vgm>) + <base>_audio.txt (stats + LOOP detected); key accepts several `start,b` pressed at 1 s, 2.5 s, 4 s… (music: 10-30 s; effects: 1-3 s with the key that triggers them; S1 needs `start` to enable sound)
+node src/validate_sm83.mjs            # validates sm83.mjs's table against the rgbds manual man/gbz80.7 (default ../tools/rgbds/man/gbz80.7) -> SM83 VALIDATION OK: 500/500 forms + 500/500 sizes (12 expected invalid = CB + NONI)
+node src/vgmcompile.cjs <file.vgm>     # validates a VGM with the fork's REAL compiler (compileVGM.ts via ts-node) -> VGM OK / VGM FAIL
+node src/wavcompile.cjs <file.wav>     # validates a WAV with the fork's REAL compiler (compileWav.ts via ts-node) -> WAV OK / WAV FAIL
+node src/protocoltest.mjs           # MCP transport tests
+node src/server.mjs                 # MCP server over stdio (launched by MiMoCode)
 ```
 
-Variables: `GBS_PROJECT` = carpeta del proyecto por defecto
-(`G:\descargas\GB Studio-win32-x64\NotAHeroGB` si no se define).
+Variables: `GBS_PROJECT` = default project folder
+(`G:\descargas\GB Studio-win32-x64\NotAHeroGB` if not defined).
 
-## Notas
+## Notes
 
-- La ROM de playtest se obtiene con GB Studio → **Export ROM** (el modo Play no escribe
-  fichero). Pendiente: CLI headless desde el fork `coderfast/gb-studio`.
-- El emulador es el mismo JS que usa GB Studio en su ventana de Play (GameBoyCore.js),
-  copiado aquí para no depender de temporales.
+- The playtest ROM is obtained with GB Studio → **Export ROM** (Play mode does not write
+  a file). Pending: headless CLI from the `coderfast/gb-studio` fork.
+- The emulator is the same JS GB Studio uses in its Play window (GameBoyCore.js), copied
+  here to avoid depending on temp files.
