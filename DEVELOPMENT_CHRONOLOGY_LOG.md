@@ -749,6 +749,33 @@ Verification: README head re-read shows H1 → badges → image → Copyright or
 20270102053421222 - Agent Name: mimocode - Alias: main - type = agent - status = started
 
 Task: push the README work (user: 'haz el push del commit'). Goal: commit README.md (banner image + AI-MCP section + AI/tools section) with DOCS/project_image.jpeg and the chronology; descriptive message; exclude the three known untracked paths. Files expected to touch (in the commit): README.md, DOCS/project_image.jpeg (new), DEVELOPMENT_CHRONOLOGY_LOG.md; git history.
+
+20270102053455945 - Agent Name: mimocode - Alias: main - type = agent - status = completed
+
+Task: push the README work (same task identity as the start entry at 20270102053421222; user: 'haz el push del commit').
+Result: staged the three files (README.md, `DOCS/project_image.jpeg` refreshed into the index — it showed `AM` before (partially staged by the user; my `git add` synced the final content), chronology). Commit **1cb16ad7e** `docs: README - MCP/AI-MCP section, AI/tools recommendations and project banner image` — 3 files, +75 insertions (binary image created) — with a descriptive body covering both new sections, the banner insertion (alt + relative-path/GitHub note), and the no-CLI-duplication rationale. Push: `cb563a241..1cb16ad7e master_mcp -> master_mcp` (exit 0).
+Verification: `git log -1` = 1cb16ad7e; `create mode 100644 DOCS/project_image.jpeg` confirmed in the commit output; post-push status shows only the three intended untracked paths. This completion entry stays local for a future push. Files touched: git history (1 commit pushed), DEVELOPMENT_CHRONOLOGY_LOG.md (start + completion).
+20270102053818951 - Agent Name: mimocode - Alias: main - type = agent - status = started
+
+Task: add the AI MCP copyright line to README.md (user: 'en readme.md debajo del aviso de copyright pon «AI MCP Copyright (c) 2027 Coderfast, released under the MIT License»'). Goal: insert the exact line directly below the existing Chris Maltby copyright. Files expected to touch: README.md, DEVELOPMENT_CHRONOLOGY_LOG.md (start + completion). NOTE: start+completion written together (retroactive start).
+
+20270102053850472 - Agent Name: mimocode - Alias: main - type = agent - status = completed
+
+Task: add the AI MCP copyright line to README.md (same task identity as the start entry above).
+Result: inserted the verbatim line `AI MCP Copyright (c) 2027 Coderfast, released under the MIT License` as its own paragraph immediately after the upstream copyright and before the Patreon links (no wording or link changes — exactly as dictated).
+Verification: README head re-read shows the order badges → banner image → Chris Maltby copyright → **AI MCP copyright** → Patreon; nothing else touched. Documentation task: no tests applicable (stated, not run). Files touched: README.md, DEVELOPMENT_CHRONOLOGY_LOG.md (start + completion).
+20270102053924844 - Agent Name: mimocode - Alias: main - type = agent - status = started
+
+Task: make the README banner image smaller and centered (user: 'Haz la imagen más pequeña y centrada'). Goal: replace the plain markdown image line with the GitHub-supported HTML form `<p align="center"><img … width="600">` (source is 1536 px wide → 600 px render). Files expected to touch: README.md, DEVELOPMENT_CHRONOLOGY_LOG.md (start + completion). NOTE: start+completion written together (retroactive start).
+
+20270102053942224 - Agent Name: mimocode - Alias: main - type = agent - status = completed
+
+Task: make the README banner image smaller and centered (same task identity as the start entry above).
+Result: the markdown `![alt](…)` line was replaced by `<p align="center">` + `<img src="DOCS/project_image.jpeg" alt="…" width="600">` — `align="center"` and explicit `width` are both supported by GitHub's README renderer; alt text preserved verbatim; nothing else changed.
+Verification: README head re-read shows badges → centered image block (width 600) → copyright order; file otherwise untouched. Documentation task: no tests applicable (stated, not run). Files touched: README.md, DEVELOPMENT_CHRONOLOGY_LOG.md (start + completion).
+20270102053942224 - Agent Name: mimocode - Alias: main - type = agent - status = started
+
+Task: commit and push the README tweaks (user: 'Depués commit and push con mensaje descriptivo' — banner resized/centered + AI MCP copyright line). Goal: descriptive commit containing README.md + chronology; exclude the three known untracked paths. Branch in sync at 1cb16ad7e. Files expected to touch (in the commit): README.md, DEVELOPMENT_CHRONOLOGY_LOG.md; git history.
 20270102045530829 - Agent Name: mimocode - Alias: main - type = agent - status = started
 
 Task: commit and push the accumulated W3–W6 work (user: 'Haz el commit and push en github primero con mensaje descriptivo y luego sigue con T6 Fase 2'). Goal: push fronts W3 (ui_key + accelerators), W4 (exports/eject), W5 (create_project/import_asset/install_plugin/prefs) and W6 (dialogue_review + re-audit + 35-tool counts) with a descriptive message; explicit staging — never NotAHeroGB/DEV_TEMP/.mimocode/Task.txt/Original eBooks/mod2gbt. Branch verified in sync at 2b7c3b4c5. Files expected to touch (in the commit): AGENTS_PROJECT.md, AI/gbs-mcp/README.md, AI/gbs-mcp/src/{build,server,uicontrol,uitest}.mjs, AI/gbs-mcp/src/{accelerators,dialoguereview,eject,importasset,newproject,plugins}.mjs (new), PLANS/PLAN_DEVELOPMENT.md, DEVELOPMENT_CHRONOLOGY_LOG.md; git history.
